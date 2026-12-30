@@ -1,0 +1,18 @@
+export const seedProducts: [string, number, boolean?, number?][] = [
+  ['Gás P13', 13000, true, 13600],
+  ['Água 20L Vita', 1500, true],
+  ['Água 20L Araguá', 1400, true],
+  ['Água 10L', 1100, true],
+  ['Galão 20L completo', 3800],
+  ['Galão 10L completo', 3500],
+  ['Pacote 1,5L sem gás', 1500],
+  ['Pacote 1,5L com gás', 2400],
+  ['Pacote 500ml sem gás', 1400],
+  ['Pacote 500ml com gás Araguá', 2400],
+  ['Pacote 500ml com gás Vita', 1900],
+  ['Água 5L', 900],
+  ['P45', 47500, true],
+  ['Carvão 2kg', 1500],
+  ['Carvão 3kg', 2000],
+  ['Caixa de copos', 4500],
+]
