@@ -1,3 +1,4 @@
+import { useAgenda } from '@/features/entregas/Agenda'
 import { localAlert, register } from '@/lib/notificacoes'
 import { Stack } from 'expo-router'
 import { useEffect } from 'react'
@@ -7,6 +8,7 @@ import { reconcile } from '@/services/entregaService'
 import { reset } from '@/features/entregas/cart'
 const warned = new Set<string>()
 export default function Layout() {
+  useAgenda()
   const orders = useRows('entregas'),
     routes = useRows('rotas')
   useEffect(() => {

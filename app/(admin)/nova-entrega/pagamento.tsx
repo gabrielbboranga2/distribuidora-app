@@ -1,3 +1,4 @@
+import { Options } from '@/features/entregas/Options'
 import { Alert } from 'react-native'
 import { useState } from 'react'
 import { router } from 'expo-router'
@@ -15,6 +16,8 @@ import { dispatch } from '@/services/entregaService'
 import { notify } from '@/lib/notificacoes'
 const choices = [...methods, 'VALE'] as const
 export default function Payment() {
+  const events = useRows('eventos'),
+    [offer, selectOffer] = useState('')
   const [method, choose] = useState<keyof Parts>('DINHEIRO'),
     [paid, set] = useState(0),
     [driver, assign] = useState(''),
@@ -44,7 +47,15 @@ export default function Payment() {
   } catch {
     items = []
   }
-  const sum = defect ? 0 : total(items),
+  const offers = events.rows.filter(
+    (e) =>
+      e.tipo === 'OFERTA' &&
+      !events.rows.some((x) => x.id === 'fim-' + e.id) &&
+      Object.entries(e.dados || {}).every(([k, n]) => (cart[k] || 0) >= n) &&
+      (e.valor || 0) < total(items),
+  )
+  const promo = !defect ? offers.find((o) => o.id === offer) : undefined
+  const sum = defect ? 0 : total(items) - (promo?.valor || 0),
     payments: Parts = defect ? {} : split ? values : { [method]: sum },
     cash = payments.DINHEIRO || 0,
     given = cash ? paid : 0,
@@ -58,6 +69,25 @@ export default function Payment() {
   const code =
     payments.PIX && config?.chave ? pix(config.chave, config.nome, config.cidade, payments.PIX) : ''
   const allowed = choices.filter((k) => customer || !['MARCOU', 'VALE'].includes(k))
+  const sale = {
+    cart,
+    client,
+    counter,
+    edit,
+    review: items,
+    driver: selected?.email || '',
+    address: customer?.endereco || '',
+    payments,
+    paid: given,
+    returned: returned === 'Sim',
+    card,
+    fee: payments.CARTAO ? fee : 0,
+    pix: code,
+    override: over,
+    defect,
+    offer: promo?.id || '',
+    discount: promo?.valor || 0,
+  }
   return (
     <Page title="Pagamento" sources={[clients, products, users, settings]}>
       <Card>
@@ -67,6 +97,20 @@ export default function Payment() {
         <Line>{customer?.endereco}</Line>
         <Line color={c.error}>{customer?.avisoEspecial}</Line>
         <Items items={items} />
+        {!defect &&
+          offers.map((o) => (
+            <Button
+              key={o.id}
+              title={
+                (o.id === offer ? 'Remover ' : 'Aplicar ') +
+                o.descricao +
+                ' − ' +
+                money(o.valor || 0)
+              }
+              kind={o.id === offer ? 'accent' : 'light'}
+              onPress={() => selectOffer(o.id === offer ? '' : o.id)}
+            />
+          ))}
         <Line size={26} bold>
           Total {money(sum)}
         </Line>
@@ -194,23 +238,7 @@ export default function Payment() {
           ' • atualizar estoque?'
         }
         onPress={async () => {
-          const id = await dispatch({
-            cart,
-            client,
-            counter,
-            edit,
-            review: items,
-            driver: selected?.email || '',
-            address: customer?.endereco || '',
-            payments,
-            paid: given,
-            returned: returned === 'Sim',
-            card,
-            fee: payments.CARTAO ? fee : 0,
-            pix: code,
-            override: over,
-            defect,
-          })
+          const id = await dispatch(sale)
           reset()
           if (router.canDismiss()) router.dismissAll()
           router.replace(counter ? '/(admin)/entrega/' + id : '/(admin)/inicio')
@@ -222,6 +250,14 @@ export default function Payment() {
             }
         }}
       />
+      {!edit && !defect && !!items.length && (
+        <Options
+          sale={sale}
+          phone={customer?.telefone}
+          name={customer?.nome || 'Balcão'}
+          valid={!over && !diff && !!selected && (!given || given >= cash)}
+        />
+      )}
     </Page>
   )
 }

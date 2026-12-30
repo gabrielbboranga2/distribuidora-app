@@ -3,6 +3,8 @@ import { Pressable, View, Image } from 'react-native'
 import { Page, Line, Button, Row, c } from '@/components/BotaoGrande'
 import { Header } from '@/components/Marca'
 import { useRows } from '@/lib/firebase'
+import { Agenda } from '@/features/entregas/Agenda'
+import { Forecast } from '@/features/estoque/Forecast'
 import { Chat } from '@/features/entregas/Chat'
 import { parts } from '@/lib/calculos'
 import { reset } from '@/features/entregas/cart'
@@ -96,6 +98,8 @@ export default function Home() {
           }}
         />
       </View>
+      <Agenda />
+      <Forecast />
       {orders.error ? <Button title="Tentar sincronizar" onPress={orders.retry} /> : null}
       <Pressable
         accessibilityRole="button"

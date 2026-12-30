@@ -157,6 +157,9 @@ export type Address = {
 }
 export type Parts = Partial<Record<Method | 'VALE', number>>
 export type EventRow = Audit & {
+  pedido?: import('@/services/entregaService').Sale
+  quando?: number
+  esperado?: number
   tipo: string
   descricao: string
   valor?: number

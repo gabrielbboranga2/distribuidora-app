@@ -1,5 +1,7 @@
 import {
   balance,
+  forecast,
+  counted,
   unit,
   change,
   cash,
@@ -93,3 +95,10 @@ test('Vale com Pix só lança a diferença após confirmação', () => {
   expect(cash([o], []).sold).toBe(0)
   expect(cash([{ ...o, status: 'FINALIZADA' }], []).sold).toBe(1400)
 })
+
+test('Previsão considera uma semana mais o mínimo', () => {
+  expect(forecast(3, 21, 2)).toEqual({ days: 1, order: 20 })
+  expect(forecast(3, 0, 5).order).toBe(2)
+})
+test('Contagem da gaveta em centavos', () =>
+  expect(counted({ 5000: 2, 100: 5, 25: 3 })).toBe(10575))

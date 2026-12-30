@@ -3,7 +3,7 @@
     "name": "Bornelli",
     "icon": "./src/constants/icone.png",
     "slug": "distribuidora-app",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "scheme": "distribuidora",
     "platforms": ["android"],
     "android": {
@@ -18,6 +18,8 @@
       "expo-router",
       "expo-secure-store",
       "expo-location",
+      "expo-sharing",
+      ["expo-camera", { "recordAudioAndroid": false }],
       ["expo-image-picker", { "microphonePermission": false }],
       "@react-native-firebase/app",
       "@react-native-firebase/auth",

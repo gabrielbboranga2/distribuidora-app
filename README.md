@@ -1,5 +1,13 @@
 # Bornelli • Água e Gás
 
+## Android 2.1
+
+- Em Pagamento, use Orçamento para enviar os valores sem reservar estoque. Programar permite agendar um pedido ou sugerir a mesma compra semanalmente. Informe a data e o horário de São Paulo. O app administrativo verifica a agenda a cada 15 segundos enquanto ativo. Se estiver fechado, o agendado depende da reabertura com internet. Mudanças de preço, saldo insuficiente ou cadastro desativado exigem revisão. A sugestão semanal só é enviada ao confirmar.
+- Para um combo, monte os itens e defina o desconto em Programar ou criar promoção. O valor é fixo por pedido. Use Agenda e ofertas na tela inicial para desativar.
+- Sugestões de compra usa sete dias de vendas confirmadas e soma a reserva mínima. Os vencimentos ficam nessa lista. Marcar boleto pago é um registro de conferência e não movimenta o banco. Cadastre o código de barras e os mínimos em Estoque → Ajustes e custo. No fechamento, cada leitura acrescenta uma unidade.
+- Em Caixa → Movimentos e resumo, registre a abertura, entradas avulsas, retiradas e despesas em dinheiro. Feche após conferir todos os recebimentos. O esperado usa o dia da conferência do dinheiro do entregador. A contagem salva não impede novos lançamentos. Confira diferenças posteriores pela auditoria. O CSV usa centavos e separador de ponto e vírgula.
+- Em Relatórios, o saldo de contas e vales é o atual. O tempo de dívida estima a baixa dos débitos mais antigos primeiro. Sem pedidos considera clientes com intervalo máximo de nove dias entre as últimas duas compras.
+
 ## Android 2.0
 
 Instale a atualização sobre o APK existente nos dois Androids. O Firebase nativo restaura a sessão. Ao reabrir, o aplicativo valida o perfil no servidor. Use Sair ao mudar de pessoa. Em Usuários, configure o telefone com DDD, ative alertas, confira a chave Pix no banco e, se desejar, crie um PIN local de quatro dígitos. Cada administrador configura o PIN em seu aparelho.

@@ -16,6 +16,9 @@ import {
 import type { Counts, Item, Parts, Order, Row, Method } from '@/types'
 
 export type Sale = {
+  offer?: string
+  discount?: number
+  schedule?: string
   client: string
   cart: Counts
   payments: Parts
@@ -124,6 +127,12 @@ export async function dispatch(s: Sale, key?: string) {
   const dest = ref('entregas', s.edit || key)
   return transact(async (tx) => {
     if (key && !s.edit && (await tx.get(dest)).exists()) return dest.id
+    if (s.schedule) {
+      ensure(
+        !(await tx.get(ref('eventos', 'fim-' + s.schedule))).exists(),
+        'Programação desativada.',
+      )
+    }
     const old = s.edit ? await read(tx, 'entregas', s.edit) : undefined
     if (old) {
       const r = await read(tx, 'rotas', old.id)
@@ -149,7 +158,19 @@ export async function dispatch(s: Sale, key?: string) {
     const products = await Promise.all([...ids].map((k) => read(tx, 'produtos', k)))
     const pay = s.payments,
       itens = buildItems(products, s.cart, c?.precosEspeciais, !!pay.MARCOU)
-    const sum = s.defect ? 0 : total(itens)
+    let discount = 0
+    if (s.offer && !s.defect) {
+      const promo = await read(tx, 'eventos', s.offer)
+      ensure(
+        promo.tipo === 'OFERTA' &&
+          !(await tx.get(ref('eventos', 'fim-' + s.offer))).exists() &&
+          Object.entries(promo.dados || {}).every(([k, n]) => (s.cart[k] || 0) >= n),
+        'Promoção indisponível.',
+      )
+      discount = promo.valor || 0
+      ensure(discount === s.discount && discount < total(itens), 'Revise o desconto.')
+    }
+    const sum = s.defect ? 0 : total(itens) - discount
     ensure(
       itens.length && sum === sumMap(pay) && JSON.stringify(itens) === JSON.stringify(s.review),
       'Revise os preços e o pagamento.',
@@ -202,6 +223,8 @@ export async function dispatch(s: Sale, key?: string) {
     }
     const data = {
       ...route,
+      desconto: discount,
+      oferta: s.offer || '',
       motivo: s.defect ? 'DEFEITO' : '',
       usos,
       taxa: s.fee,

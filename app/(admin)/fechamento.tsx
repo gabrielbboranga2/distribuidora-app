@@ -1,3 +1,5 @@
+import { Scan } from '@/features/estoque/Control'
+import { Alert } from 'react-native'
 import { pile, pileNames } from '@/lib/calculos'
 import { useState } from 'react'
 import { Page, Card, Button, Line } from '@/components/BotaoGrande'
@@ -47,6 +49,18 @@ export default function Closing() {
         <Line bold>Fechamento de hoje registrado.</Line>
       ) : (
         <>
+          <Scan
+            onRead={(code) => {
+              const p = products.find((x) => x.codigo === code)
+              if (!p)
+                return Alert.alert(
+                  'Código desconhecido',
+                  'Cadastre o código nos ajustes de estoque.',
+                )
+              set((prev) => ({ ...prev, [p.id]: (prev[p.id] || 0) + 1 }))
+              Alert.alert(p.nome, 'Uma unidade adicionada à contagem.')
+            }}
+          />
           {values.map((v, i) => (
             <Card key={v.produtoId}>
               <Line bold>{v.nome}</Line>

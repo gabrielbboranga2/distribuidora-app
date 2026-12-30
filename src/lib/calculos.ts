@@ -155,3 +155,12 @@ export function denominations(cents: number) {
   }
   return notes
 }
+export function forecast(stock: number, weekly: number, minimum: number) {
+  return {
+    days: weekly ? Math.ceil((stock * 7) / weekly) : Infinity,
+    order: Math.max(0, weekly + minimum - stock),
+  }
+}
+export function counted(notes: Counts) {
+  return Object.entries(notes).reduce((s, [k, n]) => balance(s, n * Number(k), 0), 0)
+}

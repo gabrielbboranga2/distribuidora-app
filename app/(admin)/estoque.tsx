@@ -1,3 +1,4 @@
+import { Control } from '@/features/estoque/Control'
 import { Loss } from '@/features/estoque/Loss'
 import { pile, pileNames } from '@/lib/calculos'
 import { day, money, dateLabel } from '@/lib/formatacao'
@@ -52,8 +53,13 @@ export default function Stock() {
                   ' avariados'
                 : p.estoqueQuantidade + ' unidades'}
             </Line>
+            {products.rows
+              .filter((b) => (b.grupo || pile(b.id)) === p.id)
+              .map((b) => (
+                <Control product={b} key={b.id} />
+              ))}
             {p.temVasilhame && <Loss id={p.id} />}
-            {(p.temVasilhame ? p.estoqueCheios : p.estoqueQuantidade) <= 5 && (
+            {(p.temVasilhame ? p.estoqueCheios : p.estoqueQuantidade) <= (p.minimo ?? 5) && (
               <Line bold color={c.error}>
                 Estoque baixo
               </Line>

@@ -1,3 +1,4 @@
+import { Drawer } from '@/features/caixa/Drawer'
 import { useState } from 'react'
 import { router } from 'expo-router'
 import { Page, Button, Line, Card, Row } from '@/components/BotaoGrande'
@@ -21,6 +22,12 @@ export default function Cash() {
   return (
     <Page title="Caixa do dia" sources={[orders, credits, events]}>
       <Day offset={offset} select={set} />
+      <Drawer date={date} orders={orders.rows} events={events.rows} payments={payments} />
+      <Button
+        title="Relatórios, cobrança e auditoria"
+        kind="light"
+        onPress={() => router.push('/(admin)/relatorios')}
+      />
       <Card>
         <Line bold size={24}>
           Vendido {money(summary.sold)}
