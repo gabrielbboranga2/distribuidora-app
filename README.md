@@ -1,4 +1,14 @@
-# Distribuidora • gás e água
+# Bornelli • Água e Gás
+
+## Android 1.1
+
+Instale o APK novo sobre o anterior. O formato APK é exclusivo do Android. O ícone de olho alterna a exibição da senha em cada campo. Ao criar a conta, digite a mesma senha nas duas linhas.
+
+A tela de produtos tem filtros por categoria, ilustrações locais e total fixo. Os desenhos representam o tipo de produto. Confira a marca e o volume no nome. Quando o saldo estiver zerado, toque em **Dar entrada** e informe o estoque físico existente ou a nova compra.
+
+No Android do entregador, use a conta autorizada, confirme o e-mail e toque em **Ativar alertas**. Na Administração, abra **Usuários → Testar notificação**. O teste não movimenta o caixa, não cria pedidos nem altera o estoque. O Expo confirma a aceitação da solicitação. Confira o recebimento no aparelho.
+
+Na fila ou no detalhe da entrega, **VAMOS** envia apenas o endereço ao Google Maps e solicita navegação. Sem o aplicativo, tenta abrir as direções pelo navegador. Inclua número, bairro, cidade e UF no cadastro e confira o destino sugerido antes de sair. Abrir o mapa não altera o status da entrega.
 
 Aplicativo Android para registrar pedidos, controlar vasilhames, cobrar fiado e conferir o dinheiro do entregador. A **Administração** opera o balcão e os saldos. O **Entregador** consulta apenas a própria rota e confirma entregas.
 
@@ -148,7 +158,7 @@ Detalhes de uso incluem saldo inicial separado de compras, reenvio de alerta sem
 
 ### Interface
 
-Barlow local 500/700. Título 32/41, subtítulo 24/31, ação 18/23 em negrito, corpo 18/23 e legenda 16/21. Espaçamento entre letras de −0,45 nos títulos e zero no corpo. O arquivo src/constants/cores.ts reúne as cores e escalas. Botões de 56 px em azul para ações, amarelo para seleção e branco para ações secundárias. Campos têm rótulo e foco, cartões agrupam comandas, selos destacam preços e avisos. Cabeçalho com retorno nativo, ações no fim do fluxo. Margens de 16 px no celular e 32 px a partir de 600 px, com largura máxima de 800 px.
+Barlow local 500/700/900. Título 32/41, subtítulo 24/31, ação 18/23 em negrito, corpo 18/23 e legenda 16/21. Espaçamento entre letras de −0,45 nos títulos e zero no corpo. O arquivo src/constants/cores.ts reúne as cores e escalas. Botões de 56 px em azul para ações, laranja para seleção e branco para ações secundárias. Campos têm rótulo e foco, cartões agrupam comandas, selos destacam preços e avisos. Cabeçalho com retorno nativo, ações no fim do fluxo. Margens de 16 px no celular e 32 px a partir de 600 px, com largura máxima de 800 px.
 
 ### Versões diretas
 
@@ -245,6 +255,8 @@ src/
   components/
     BadgeStatus.tsx
     BotaoGrande.tsx
+    IrAoDestino.tsx
+    Marca.tsx
     BuscaCliente.tsx
     CampoDinheiro.tsx
     CardEntrega.tsx
@@ -252,6 +264,17 @@ src/
     ModalConfirmacaoSegurar.tsx
     SeletorQuantidade.tsx
   constants/
+    adaptive.png
+    agua10.png
+    agua20.png
+    agua5.png
+    carvao.png
+    copos.png
+    icone.png
+    marca.png
+    p13.png
+    p45.png
+    pacote.png
     cores.ts
     produtosIniciais.ts
   features/

@@ -1,48 +1,72 @@
-import { Alert } from 'react-native'
+import { Alert, View } from 'react-native'
 import { router } from 'expo-router'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Droplets } from 'lucide-react-native'
+import { Brand } from '@/components/Marca'
 import { login, recover } from '@/services/authService'
 import { Page, Card, Field, Button, Line, c, message } from '@/components/BotaoGrande'
 const schema = z.object({
   email: z.string().trim().toLowerCase().email('Confira o e-mail.'),
   password: z.string().min(6, 'Use pelo menos 6 caracteres.'),
+  confirmation: z.string(),
 })
 export default function Form({ create = false }: { create?: boolean }) {
   const { control, handleSubmit, getValues } = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: { email: '', password: '' },
+    resolver: zodResolver(
+      schema.refine((v) => !create || v.password === v.confirmation, {
+        path: ['confirmation'],
+        message: 'As senhas precisam ser iguais.',
+      }),
+    ),
+    defaultValues: { email: '', password: '', confirmation: '' },
   })
   return (
-    <Page home title={create ? 'Criar conta' : 'Distribuidora'}>
-      <Droplets size={56} color={c.primary} />
-      <Line size={24} bold>
-        {create ? 'Use o e-mail liberado pela administração.' : 'Gás e água • Entrar'}
-      </Line>
+    <Page home title="">
+      <View style={{ alignItems: 'center', paddingVertical: create ? 16 : 40 }}>
+        <Brand large />
+      </View>
       <Card>
-        {(['email', 'password'] as const).map((name) => (
-          <Controller
-            key={name}
-            control={control}
-            name={name}
-            render={({ field, fieldState }) => (
-              <>
-                <Field
-                  label={name === 'email' ? 'E-mail' : 'Senha'}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType={name === 'email' ? 'email-address' : 'default'}
-                  secureTextEntry={name === 'password'}
-                  value={field.value}
-                  onChangeText={field.onChange}
-                />
-                {fieldState.error && <Line color={c.error}>{fieldState.error.message}</Line>}
-              </>
-            )}
-          />
-        ))}
+        <Line size={28} bold>
+          {create ? 'Criar conta' : 'Entrar na Bornelli'}
+        </Line>
+        <Line color={c.disabled} size={16}>
+          {create
+            ? 'Use o e-mail liberado pela administração.'
+            : 'Acesse o balcão ou consulte sua rota.'}
+        </Line>
+        {(['email', 'password', 'confirmation'] as const)
+          .filter((k) => create || k !== 'confirmation')
+          .map((name) => (
+            <Controller
+              key={name}
+              control={control}
+              name={name}
+              render={({ field, fieldState }) => (
+                <>
+                  <Field
+                    label={
+                      name === 'email'
+                        ? 'E-mail'
+                        : name === 'confirmation'
+                          ? 'Confirme a senha'
+                          : 'Senha'
+                    }
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType={name === 'email' ? 'email-address' : 'default'}
+                    secureTextEntry={name !== 'email'}
+                    autoComplete={
+                      name === 'email' ? 'email' : create ? 'new-password' : 'current-password'
+                    }
+                    value={field.value}
+                    onChangeText={field.onChange}
+                  />
+                  {fieldState.error && <Line color={c.error}>{fieldState.error.message}</Line>}
+                </>
+              )}
+            />
+          ))}
         <Button
           title={create ? 'Criar conta' : 'Entrar'}
           onPress={handleSubmit(async (v) => {

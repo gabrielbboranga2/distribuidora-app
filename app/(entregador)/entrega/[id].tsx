@@ -12,7 +12,7 @@ export default function Detail() {
   return (
     <Page title="Entrega" sources={[list]}>
       {o ? (
-        <Ticket order={o}>
+        <Ticket order={o} navigate={['PENDENTE', 'A_CAMINHO'].includes(o.status)}>
           {o.status === 'PENDENTE' && (
             <Button kind="accent" title="A caminho" onPress={() => report(o.id)} />
           )}

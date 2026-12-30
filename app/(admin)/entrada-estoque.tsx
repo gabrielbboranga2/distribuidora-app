@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { Page, Line, Button, Field, Choice } from '@/components/BotaoGrande'
 import { Amount } from '@/components/CampoDinheiro'
 import { useRows } from '@/lib/firebase'
@@ -8,9 +8,10 @@ import { unit } from '@/lib/calculos'
 import { labels, money } from '@/lib/formatacao'
 import { methods, type Method } from '@/types'
 export default function Entry() {
+  const { produto } = useLocalSearchParams<{ produto?: string }>()
   const list = useRows('produtos'),
     [initial, mode] = useState(false),
-    [id, select] = useState(''),
+    [id, select] = useState(produto ?? ''),
     [n, set] = useState(0),
     [out, send] = useState(0),
     [cost, pay] = useState(0),

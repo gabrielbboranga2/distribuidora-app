@@ -1,5 +1,6 @@
+import { ProductArt } from '@/components/Marca'
 import { router } from 'expo-router'
-import { Page, Card, Line, Button, c } from '@/components/BotaoGrande'
+import { Page, Card, Line, Button, c, Row } from '@/components/BotaoGrande'
 import Empty from '@/components/EstadoVazio'
 import { useRows } from '@/lib/firebase'
 import { money, dateLabel } from '@/lib/formatacao'
@@ -20,10 +21,13 @@ export default function Stock() {
       {!products.rows.length && <Empty text="Cadastre produtos no balcão." />}
       {products.rows.map((p) => (
         <Card key={p.id}>
-          <Line bold>
-            {p.nome}
-            {!p.ativo ? ' • inativo' : ''}
-          </Line>
+          <Row>
+            <ProductArt name={p.nome} />
+            <Line bold>
+              {p.nome}
+              {!p.ativo ? ' • inativo' : ''}
+            </Line>
+          </Row>
           <Line>
             {p.temVasilhame
               ? p.estoqueCheios + ' cheios • ' + p.estoqueVazios + ' vazios'

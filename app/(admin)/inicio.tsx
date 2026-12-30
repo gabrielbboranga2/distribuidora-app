@@ -1,9 +1,10 @@
 import { router } from 'expo-router'
-import { Page, Line, Button, Card } from '@/components/BotaoGrande'
-import { logout } from '@/services/authService'
+import { Pressable, View, Image } from 'react-native'
+import { Page, Line, Button, Row, c } from '@/components/BotaoGrande'
+import { Header } from '@/components/Marca'
 import { useRows } from '@/lib/firebase'
 import { reset } from '@/features/entregas/cart'
-import { money } from '@/lib/formatacao'
+import { money, day } from '@/lib/formatacao'
 import {
   Truck,
   Users,
@@ -12,62 +13,128 @@ import {
   ClipboardCheck,
   Tags,
   UserCog,
-  PlusCircle,
-  LogOut,
+  Plus,
+  ChevronRight,
+  ArrowUpRight,
 } from 'lucide-react-native'
-const icons = {
-  entregas: Truck,
-  clientes: Users,
-  caixa: Wallet,
-  estoque: Package,
-  fechamento: ClipboardCheck,
-  'produtos-admin': Tags,
-  usuarios: UserCog,
-}
-const links = {
-  entregas: 'Entregas',
-  clientes: 'Clientes e fiado',
-  caixa: 'Caixa do dia',
-  estoque: 'Estoque',
-  fechamento: 'Fechamento',
-  'produtos-admin': 'Produtos',
-  usuarios: 'Usuários',
-}
+const tools = [
+  ['clientes', 'Clientes e fiado', Users],
+  ['caixa', 'Caixa do dia', Wallet],
+  ['estoque', 'Estoque', Package],
+  ['produtos-admin', 'Produtos', Tags],
+  ['fechamento', 'Fechamento', ClipboardCheck],
+  ['usuarios', 'Usuários', UserCog],
+] as const
 export default function Home() {
   const orders = useRows('entregas')
   const pending = orders.rows.filter((o) => o.status === 'ENTREGUE_AGUARDANDO_DINHEIRO')
+  const waiting = orders.rows.filter((o) => o.status === 'PENDENTE').length,
+    transit = orders.rows.filter((o) => o.status === 'A_CAMINHO').length
   return (
-    <Page home title="Balcão">
-      <Button
-        title="Nova entrega"
-        icon={PlusCircle}
-        kind="accent"
-        onPress={() => {
-          reset()
-          router.push('/(admin)/nova-entrega/produtos')
+    <Page home title="">
+      <Header />
+      <View
+        style={{
+          backgroundColor: c.text,
+          borderRadius: 26,
+          padding: 20,
+          gap: 14,
+          overflow: 'hidden',
         }}
-      />
-      <Card>
-        <Line bold>Dinheiro com entregadores</Line>
-        <Line bold size={32}>
-          {orders.loading
-            ? 'Consultando…'
-            : orders.error || money(pending.reduce((s, o) => s + o.totalCentavos, 0))}
-        </Line>
-        <Line>
-          {pending.length} aguardando conferência {orders.cached ? '• dados locais' : ''}
-        </Line>
-      </Card>
-      {Object.entries(links).map(([path, title]) => (
-        <Button
-          key={path}
-          icon={icons[path as keyof typeof icons]}
-          title={title}
-          kind={path === 'entregas' ? 'primary' : 'light'}
-          onPress={() => router.push('/(admin)/' + path)}
+      >
+        <Image
+          source={require('../../src/constants/marca.png')}
+          style={{
+            width: 205,
+            height: 205,
+            position: 'absolute',
+            right: -54,
+            top: -35,
+            opacity: 0.25,
+            transform: [{ rotate: '14deg' }],
+          }}
         />
-      ))}
-      <Button title="Sair" icon={LogOut} kind="light" onPress={logout} />
+        <Row>
+          <Line bold size={16} color="#C9E6FF">
+            Balcão
+          </Line>
+          <Line size={16} color="white">
+            {day().split('-').reverse().join('/')}
+          </Line>
+        </Row>
+        <View>
+          <Line color="#DAEBFF">Dinheiro com entregadores</Line>
+          <Line size={36} bold color="white">
+            {orders.loading
+              ? '…'
+              : orders.error
+                ? 'Indisponível'
+                : money(pending.reduce((sum, o) => sum + o.totalCentavos, 0))}
+          </Line>
+          <Line size={16} color="#DAEBFF">
+            {pending.length} para conferir{orders.cached ? ' • dados locais' : ''}
+          </Line>
+        </View>
+        <Button
+          kind="accent"
+          title="Nova entrega"
+          icon={Plus}
+          onPress={() => {
+            reset()
+            router.push('/(admin)/nova-entrega/produtos')
+          }}
+        />
+      </View>
+      {orders.error ? <Button title="Tentar sincronizar" onPress={orders.retry} /> : null}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/(admin)/entregas')}
+        style={({ pressed }) => ({
+          backgroundColor: pressed ? '#CADFFB' : '#DFEDFF',
+          padding: 16,
+          borderRadius: 18,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+        })}
+      >
+        <Truck color={c.primary} size={30} />
+        <View style={{ flex: 1 }}>
+          <Line bold>Entregas</Line>
+          <Line size={16}>
+            {orders.loading || orders.error
+              ? 'Consultar fila'
+              : waiting + ' na fila  •  ' + transit + ' a caminho'}
+          </Line>
+        </View>
+        <ChevronRight color={c.primary} />
+      </Pressable>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        {tools.map(([path, title, Icon]) => (
+          <Pressable
+            key={path}
+            accessibilityRole="button"
+            onPress={() => router.push('/(admin)/' + path)}
+            style={({ pressed }) => ({
+              flexBasis: '46%',
+              flexGrow: 1,
+              backgroundColor: pressed ? '#E0EFFF' : 'white',
+              borderWidth: 1,
+              borderColor: '#DFE8F4',
+              padding: 16,
+              borderRadius: 20,
+              gap: 14,
+              transform: [{ scale: pressed ? 0.97 : 1 }],
+            })}
+          >
+            <Row>
+              <Icon color={c.primary} size={26} />
+              <ArrowUpRight color="#7285A3" size={17} />
+            </Row>
+            <Line bold>{title}</Line>
+          </Pressable>
+        ))}
+      </View>
     </Page>
   )
 }

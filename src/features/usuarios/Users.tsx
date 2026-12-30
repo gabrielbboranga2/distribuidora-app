@@ -1,3 +1,5 @@
+import { Alert } from 'react-native'
+import { notify } from '@/lib/notificacoes'
 import { useState } from 'react'
 import { Button, Page, Field, Card, Choice, Line } from '@/components/BotaoGrande'
 import { labels } from '@/lib/formatacao'
@@ -6,11 +8,12 @@ import { savePermit } from '@/services/usuarioService'
 import type { Role } from '@/types'
 export default function Users() {
   const list = useRows('emailsPermitidos'),
+    devices = useRows('usuarios'),
     [address, set] = useState(''),
     [name, rename] = useState(''),
     [role, choose] = useState<Role>('ENTREGADOR')
   return (
-    <Page title="Usuários" sources={[list]}>
+    <Page title="Usuários" sources={[list, devices]}>
       <Card>
         <Field label="Nome" value={name} onChangeText={rename} />
         <Field
@@ -44,6 +47,28 @@ export default function Users() {
           <Line>
             {p.email} • {p.ativo ? 'Ativo' : 'Inativo'}
           </Line>
+          {p.ativo &&
+            p.perfil === 'ENTREGADOR' &&
+            (devices.rows.some(
+              (u) => u.email === p.email && u.ativo && u.perfil === 'ENTREGADOR' && u.pushToken,
+            ) ? (
+              <>
+                <Line>Celular registrado</Line>
+                <Button
+                  title="Testar notificação"
+                  confirm={'Enviar um alerta de teste para ' + p.nome + ' sem criar uma entrega?'}
+                  onPress={async () => {
+                    await notify(p.email, true)
+                    Alert.alert(
+                      'Teste aceito pelo Expo',
+                      'Confira no celular do entregador se houve som e vibração.',
+                    )
+                  }}
+                />
+              </>
+            ) : (
+              <Line>Sem celular registrado. Entre no app e toque em Ativar alertas.</Line>
+            ))}
           <Button
             title="Editar perfil acima"
             kind="light"

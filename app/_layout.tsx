@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Stack } from 'expo-router'
 import { onSnapshot } from '@react-native-firebase/firestore'
-import { useFonts, Barlow_500Medium, Barlow_700Bold } from '@expo-google-fonts/barlow'
+import {
+  useFonts,
+  Barlow_500Medium,
+  Barlow_700Bold,
+  Barlow_900Black,
+} from '@expo-google-fonts/barlow'
 import { ActivityIndicator, Alert } from 'react-native'
 import { auth, email, ref } from '@/lib/firebase'
 import { logout } from '@/services/authService'
@@ -18,7 +23,7 @@ export function ErrorBoundary({ retry }: { retry: () => Promise<void> }) {
   )
 }
 export default function Root() {
-  const [fonts, err] = useFonts({ Barlow_500Medium, Barlow_700Bold }),
+  const [fonts, err] = useFonts({ Barlow_500Medium, Barlow_700Bold, Barlow_900Black }),
     [boot, start] = useState(false)
   const { waiting, permit, ready, revision } = useSession()
   useEffect(() => {

@@ -1,16 +1,16 @@
 export const colors = {
-  primary: '#003E85',
-  secondary: '#102B48',
-  accent: '#FFD438',
-  bg: '#F0F6FB',
+  primary: '#0757BF',
+  secondary: '#082860',
+  accent: '#FF9418',
+  bg: '#F3F7FC',
   surface: '#FFFFFF',
-  text: '#102B48',
+  text: '#082860',
   hover: '#07519E',
   active: '#002D61',
   disabled: '#526779',
   success: '#006343',
   error: '#A32024',
-  line: '#708399',
+  line: '#7689A4',
 }
 export const design = {
   space: [4, 8, 16, 24, 32, 48, 64, 96, 128],

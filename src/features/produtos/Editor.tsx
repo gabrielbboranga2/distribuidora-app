@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ProductArt } from '@/components/Marca'
 import { Switch } from 'react-native'
 import { Button, Line, Row, Card, Field } from '@/components/BotaoGrande'
 import { Amount } from '@/components/CampoDinheiro'
@@ -15,9 +16,12 @@ export function ProductEditor({ p }: { p?: RecordRow<'produtos'> }) {
     <Card>
       {p && (
         <>
-          <Line bold>
-            {p.nome} • {money(p.precoCentavos)}
-          </Line>
+          <Row>
+            <ProductArt name={p.nome} />
+            <Line bold>
+              {p.nome} • {money(p.precoCentavos)}
+            </Line>
+          </Row>
           <Button
             title={open ? 'Fechar' : 'Editar preços'}
             kind="light"

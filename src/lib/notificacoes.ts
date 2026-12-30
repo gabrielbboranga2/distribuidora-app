@@ -32,19 +32,24 @@ export async function register() {
   const token = await Notifications.getExpoPushTokenAsync({ projectId })
   await updateDoc(ref('usuarios', auth.currentUser!.uid), { pushToken: token.data })
 }
-export async function notify(email: string) {
+export async function notify(email: string, test = false) {
   const permit = await getDocFromServer(ref('emailsPermitidos', email))
   ensure(permit.data()?.ativo && permit.data()?.perfil === 'ENTREGADOR', 'Entregador sem acesso.')
   const users = await getDocs(query(collection(db, 'usuarios'), where('email', '==', email)))
-  const to = users.docs.find((u) => u.data().pushToken)?.data().pushToken
+  const to = users.docs
+    .find((u) => u.data().ativo && u.data().perfil === 'ENTREGADOR' && u.data().pushToken)
+    ?.data().pushToken
   ensure(to, 'Este entregador ainda não ativou os alertas.')
   const response = await fetch('https://exp.host/--/api/v2/push/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       to,
-      title: 'Nova entrega',
-      body: 'Abra a fila para conferir o pedido.',
+      title: test ? 'Bornelli • Teste de alerta' : 'Nova entrega',
+      body: test
+        ? 'Teste de som e vibração. Não há pedido para entregar.'
+        : 'Abra a fila para conferir o pedido.',
+      ttl: test ? 240 : 1800,
       channelId: 'entregas',
       sound: 'default',
       priority: 'high',

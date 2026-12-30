@@ -12,7 +12,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
-import { ArrowLeft, ArrowRight, type LucideIcon } from 'lucide-react-native'
+import { Eye, EyeOff, ArrowLeft, ArrowRight, type LucideIcon } from 'lucide-react-native'
 import { colors as c } from '@/constants/cores'
 export { c }
 export function Line({
@@ -59,7 +59,15 @@ export function Row({ children }: { children: ReactNode }) {
 export function Card({ children }: { children: ReactNode }) {
   return (
     <View
-      style={{ padding: 16, gap: 8, backgroundColor: c.surface, borderRadius: 16, elevation: 2 }}
+      style={{
+        padding: 16,
+        gap: 12,
+        backgroundColor: c.surface,
+        borderRadius: 20,
+        borderColor: '#DFE8F4',
+        borderWidth: 1,
+        boxShadow: '0 4px 14px #052C6809',
+      }}
     >
       {children}
     </View>
@@ -71,11 +79,13 @@ export function Page({
   children,
   sources = [],
   home = false,
+  footer,
 }: {
   title: string
   children: ReactNode
   sources?: Source[]
   home?: boolean
+  footer?: ReactNode
 }) {
   const failure = sources.find((s) => s.error),
     wide = useWindowDimensions().width >= 600
@@ -85,30 +95,32 @@ export function Page({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           padding: wide ? 32 : 16,
-          paddingBottom: 96,
+          paddingBottom: 32,
           width: '100%',
           maxWidth: 800,
           alignSelf: 'center',
           gap: 16,
         }}
       >
-        <Row>
-          {!home && router.canGoBack() && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Voltar"
-              onPress={() => router.back()}
-              style={{ padding: 12 }}
-            >
-              <ArrowLeft color={c.primary} />
-            </Pressable>
-          )}
-          <View style={{ flex: 1 }}>
-            <Line size={32} bold>
-              {title}
-            </Line>
-          </View>
-        </Row>
+        {!!title && (
+          <Row>
+            {!home && router.canGoBack() && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Voltar"
+                onPress={() => router.back()}
+                style={{ padding: 12 }}
+              >
+                <ArrowLeft color={c.primary} />
+              </Pressable>
+            )}
+            <View style={{ flex: 1 }}>
+              <Line size={32} bold>
+                {title}
+              </Line>
+            </View>
+          </Row>
+        )}
         {failure ? (
           <Card>
             <Line color={c.error}>{failure.error}</Line>
@@ -125,6 +137,7 @@ export function Page({
           </>
         )}
       </ScrollView>
+      {!failure && !sources.some((s) => s.loading) && footer}
     </SafeAreaView>
   )
 }
@@ -186,7 +199,7 @@ export function Button({
       }
       style={({ pressed }) => ({
         minHeight: 56,
-        borderRadius: 12,
+        borderRadius: 16,
         paddingHorizontal: 16,
         paddingVertical: 12,
         backgroundColor: disabled
@@ -199,7 +212,7 @@ export function Button({
               ? c.accent
               : c.surface,
         borderWidth: kind === 'light' ? 1 : 0,
-        borderColor: c.line,
+        borderColor: '#D3DFEF',
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: Icon ? 'flex-start' : 'center',
@@ -215,37 +228,60 @@ export function Button({
           <Line bold color={ink}>
             {title}
           </Line>
-          {kind !== 'light' && <ArrowRight size={20} color={ink} />}
+          {kind !== 'light' && !Icon && <ArrowRight size={20} color={ink} />}
         </>
       )}
     </Pressable>
   )
 }
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
-  const [focus, set] = useState(false)
+  const [focus, set] = useState(false),
+    [visible, reveal] = useState(false)
   return (
     <View style={{ gap: 4 }}>
       <Line bold size={16}>
         {label}
       </Line>
-      <TextInput
-        accessibilityLabel={label}
-        autoCapitalize="sentences"
-        maxLength={240}
-        {...props}
-        onFocus={() => set(true)}
-        onBlur={() => set(false)}
-        style={{
-          backgroundColor: c.surface,
-          color: c.text,
-          borderWidth: focus ? 2 : 1,
-          borderColor: focus ? c.primary : c.line,
-          borderRadius: 8,
-          fontSize: 18,
-          minHeight: 56,
-          padding: 12,
-        }}
-      />
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          autoCapitalize="sentences"
+          maxLength={240}
+          {...props}
+          secureTextEntry={!!props.secureTextEntry && !visible}
+          onFocus={() => set(true)}
+          onBlur={() => set(false)}
+          style={{
+            backgroundColor: c.surface,
+            color: c.text,
+            borderWidth: focus ? 2 : 1,
+            borderColor: focus ? c.primary : c.line,
+            borderRadius: 14,
+            fontSize: 18,
+            minHeight: 56,
+            padding: 12,
+            paddingRight: props.secureTextEntry ? 56 : 12,
+          }}
+        />
+        {props.secureTextEntry && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={(visible ? 'Ocultar ' : 'Mostrar ') + label.toLowerCase()}
+            onPress={() => reveal(!visible)}
+            style={{
+              position: 'absolute',
+              right: 0,
+              top: 0,
+              width: 56,
+              height: 56,
+              justifyContent: 'center',
+              alignItems: 'center',
+            }}
+          >
+            {visible ? <EyeOff color={c.primary} /> : <Eye color={c.primary} />}
+          </Pressable>
+        )}
+      </View>
     </View>
   )
 }

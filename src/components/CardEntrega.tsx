@@ -1,3 +1,5 @@
+import { Directions } from './IrAoDestino'
+import { ProductArt } from './Marca'
 import { View } from 'react-native'
 import { MapPin } from 'lucide-react-native'
 import type { ReactNode } from 'react'
@@ -9,6 +11,7 @@ export function Items({ items }: { items: Item[] }) {
     <>
       {items.map((i) => (
         <Row key={i.produtoId}>
+          <ProductArt name={i.nome} size={40} />
           <Line>
             {i.quantidade} × {i.nome}
           </Line>
@@ -20,8 +23,10 @@ export function Items({ items }: { items: Item[] }) {
 }
 export default function Ticket({
   order: o,
+  navigate = false,
   children,
 }: {
+  navigate?: boolean
   order: RouteOrder
   children?: ReactNode
 }) {
@@ -34,6 +39,7 @@ export default function Ticket({
         <MapPin color={c.primary} size={22} />
         <Line>{o.clienteEndereco}</Line>
       </View>
+      {navigate && <Directions address={o.clienteEndereco} />}
       <Items items={o.itens} />
       <View
         style={{
