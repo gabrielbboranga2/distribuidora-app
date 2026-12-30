@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Distribuidora",
+    "slug": "distribuidora-app",
+    "version": "1.0.0",
+    "scheme": "distribuidora",
+    "platforms": [
+      "android"
+    ],
+    "android": {
+      "package": "br.com.gabrielbboranga.distribuidora",
+      "googleServicesFile": "./google-services.json"
+    },
+    "plugins": [
+      "expo-router",
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "entregas",
+          "color": "#003E85"
+        }
+      ]
+    ],
+    "userInterfaceStyle": "light",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "4b7bac35-327f-45ca-bae4-904792b65f97"
+      }
+    },
+    "owner": "gabribor"
+  }
+}
