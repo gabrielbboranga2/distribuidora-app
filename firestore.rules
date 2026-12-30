@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() {
+      return request.auth != null && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+    function email() { return request.auth.token.email.lower(); }
+    function permit() {
+      return get(/databases/$(database)/documents/emailsPermitidos/$(email())).data;
+    }
+    function active() { return signed() && permit().ativo == true && permit().email == email(); }
+    function admin() { return active() && permit().perfil == 'ADMINISTRACAO'; }
+    function driver() { return active() && permit().perfil == 'ENTREGADOR'; }
+    function valid(n) { return n is int && n >= 0; }
+    function created(d) { return d.criadoPor == email() && d.criadoEm == request.time; }
+    function preserved(d) { return d.criadoPor == resource.data.criadoPor && d.criadoEm == resource.data.criadoEm; }
+    match /emailsPermitidos/{address} {
+      allow get: if (signed() && email() == address) || admin();
+      allow list: if admin();
+      function good(d) {
+        return d.email == address && address == address.lower() && d.nome is string && d.nome.size() > 0
+          && d.perfil in ['ADMINISTRACAO','ENTREGADOR'] && d.ativo is bool
+          && d.atualizadoEm == request.time;
+      }
+      allow create: if admin() && good(request.resource.data) && created(request.resource.data);
+      allow update: if admin() && good(request.resource.data) && preserved(request.resource.data);
+    }
+    match /usuarios/{uid} {
+      allow get: if admin() || (active() && request.auth.uid == uid);
+      allow list: if admin();
+      function own(d) {
+        return active() && request.auth.uid == uid && d.uid == uid && d.email == email()
+          && d.perfil == permit().perfil && d.nome == permit().nome && d.ativo == true
+          && d.pushToken is string && d.pushToken.size() < 512
+          && d.keys().hasOnly(['uid','email','perfil','ativo','nome','pushToken','ultimoLoginEm','criadoPor','criadoEm']);
+      }
+      allow create: if own(request.resource.data) && created(request.resource.data);
+      allow update: if own(request.resource.data) && preserved(request.resource.data);
+    }
+    match /produtos/{id} {
+      allow read: if admin();
+      function product(d) {
+        return valid(d.precoCentavos) && d.precoCentavos > 0 && valid(d.get('precoPrazoCentavos',0))
+          && valid(d.estoqueCheios) && valid(d.estoqueVazios) && valid(d.estoqueQuantidade)
+          && d.ativo is bool && d.temVasilhame is bool && d.controlaEstoque is bool;
+      }
+      allow create: if admin() && created(request.resource.data) && product(request.resource.data);
+      allow update: if admin() && preserved(request.resource.data) && product(request.resource.data);
+    }
+    match /clientes/{id} {
+      allow read: if admin();
+      function client(d) {
+        return valid(d.totalDevendoCentavos) && valid(d.quantidadePedidos) && d.precosEspeciais is map
+          && d.vasilhamesDevendo is map && d.nome.size() > 0 && d.endereco.size() > 0;
+      }
+      allow create: if admin() && created(request.resource.data) && client(request.resource.data);
+      allow update: if admin() && preserved(request.resource.data) && client(request.resource.data);
+    }
+    match /entregas/{id} {
+      allow read: if admin();
+      allow create: if admin() && created(request.resource.data) && request.resource.data.status == 'PENDENTE'
+        && valid(request.resource.data.totalCentavos) && valid(request.resource.data.trocoCentavos)
+        && valid(request.resource.data.trocoParaCentavos);
+      function transition(a,b) {
+        return b.diff(a).affectedKeys().hasOnly(['status','processada','entregueEm','retornos','pegouVazio',
+          'quantidadeVaziosPegos','motivoCancelamento','canceladoPor','canceladoEm','dinheiroRecebidoEm','dinheiroRecebidoPor'])
+          && ((a.status in ['PENDENTE','A_CAMINHO'] && (
+              (b.status == 'CANCELADA' && b.motivoCancelamento is string && b.motivoCancelamento.matches('.*[^ \\t\\n\\r].*')
+                && b.canceladoPor == email() && b.canceladoEm == request.time)
+              || (b.status in ['A_CAMINHO','ENTREGUE_AGUARDANDO_DINHEIRO','FINALIZADA']
+                && b.status == getAfter(/databases/$(database)/documents/rotas/$(id)).data.status)))
+            || (a.status == 'ENTREGUE_AGUARDANDO_DINHEIRO' && b.status == 'FINALIZADA'
+              && b.dinheiroRecebidoPor == email() && b.dinheiroRecebidoEm == request.time));
+      }
+      allow update: if admin() && transition(resource.data,request.resource.data);
+    }
+    match /rotas/{id} {
+      allow read: if admin() || (driver() && resource.data.entregadorEmail == email());
+      allow create: if admin() && created(request.resource.data) && request.resource.data.status == 'PENDENTE'
+        && request.resource.data.keys().hasOnly(['clienteId','clienteNome','clienteEndereco','itens','totalCentavos',
+        'formaPagamento','trocoParaCentavos','trocoCentavos','status','entregadorEmail','criadoPor','criadoEm',
+        'entregueEm','pegouVazio','quantidadeVaziosPegos','retornos','limites']) && request.resource.data.limites.size() <= 10;
+      function returned(m,keys,i) {
+        let n = keys.size() > i ? m.get(keys[i],0) : 0;
+        return valid(n) && (keys.size() <= i || n <= resource.data.limites[keys[i]]) ? n : -10000000;
+      }
+      function correct(d) {
+        let m = d.retornos;
+        let k = resource.data.limites.keys();
+        return m is map && m.keys().hasOnly(k) && valid(d.quantidadeVaziosPegos)
+          && d.pegouVazio == (d.quantidadeVaziosPegos > 0)
+          && d.quantidadeVaziosPegos == returned(m,k,0)+returned(m,k,1)+returned(m,k,2)+returned(m,k,3)
+            +returned(m,k,4)+returned(m,k,5)+returned(m,k,6)+returned(m,k,7)+returned(m,k,8)+returned(m,k,9);
+      }
+      function confirmation(a,b) {
+        let changes = b.diff(a).affectedKeys();
+        return a.entregadorEmail == email() && a.status in ['PENDENTE','A_CAMINHO']
+          && ((changes.hasOnly(['status']) && a.status == 'PENDENTE' && b.status == 'A_CAMINHO')
+            || (changes.hasOnly(['status','entregueEm','pegouVazio','quantidadeVaziosPegos','retornos'])
+              && b.entregueEm == request.time && correct(b)
+              && b.status == (a.formaPagamento == 'DINHEIRO' ? 'ENTREGUE_AGUARDANDO_DINHEIRO' : 'FINALIZADA')));
+      }
+      allow update: if (driver() && confirmation(resource.data,request.resource.data))
+        || (admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && resource.data.status in ['PENDENTE','A_CAMINHO'] && request.resource.data.status == 'CANCELADA'
+          && getAfter(/databases/$(database)/documents/entregas/$(id)).data.status == 'CANCELADA');
+    }
+    match /entradasEstoque/{id} {
+      allow read: if admin();
+      allow create: if admin() && created(request.resource.data) && valid(request.resource.data.valorPagoCentavos)
+        && valid(request.resource.data.custoUnitarioCentavos) && valid(request.resource.data.cheiosEntraram)
+        && valid(request.resource.data.vaziosForam) && valid(request.resource.data.quantidadeEntrou);
+    }
+    match /movimentacoesFiado/{id} {
+      allow read: if admin();
+      allow create: if admin() && created(request.resource.data) && request.resource.data.tipo in ['DEBITO','PAGAMENTO']
+        && valid(request.resource.data.valorCentavos) && request.resource.data.valorCentavos > 0;
+    }
+    match /fechamentos/{date} {
+      allow read: if admin();
+      allow create: if admin() && created(request.resource.data) && request.resource.data.data == date
+        && date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && request.resource.data.contagens is list;
+    }
+    match /{path=**} { allow read, write: if false; }
+  }
+}
