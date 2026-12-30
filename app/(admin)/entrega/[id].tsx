@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCart } from '@/features/entregas/cart'
 import { Chat } from '@/features/entregas/Chat'
+import { Photo } from '@/components/Photo'
 import { usePin } from '@/features/auth/Pin'
 import { whatsapp } from '@/components/IrAoDestino'
 import { parts } from '@/lib/calculos'
@@ -16,6 +17,7 @@ import { notify } from '@/lib/notificacoes'
 export default function Detail() {
   const pin = usePin()
   const { id } = useLocalSearchParams(),
+    proof = useRows('ocorrencias', 'entregaId', String(id)),
     list = useRows('entregas'),
     o = list.rows.find((r) => r.id === id),
     [reason, set] = useState('')
@@ -44,6 +46,11 @@ export default function Detail() {
             />
           )}
           <Line>{o.ocorrencia}</Line>
+          {proof.rows
+            .filter((e) => e.foto)
+            .map((e) => (
+              <Photo key={e.id} value={e.foto!} />
+            ))}
           {!!o.entregadorEmail && <Chat admin driver={o.entregadorEmail} id={o.id} />}
           {o.status === 'PENDENTE' && (
             <>

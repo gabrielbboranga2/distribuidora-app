@@ -12,6 +12,7 @@ import { methods, type Parts, type Item } from '@/types'
 import { buildItems, total, sumMap, inventory, denominations } from '@/lib/calculos'
 import { pix } from '@/lib/pix'
 import { useCart, reset } from '@/features/entregas/cart'
+import { counterSale } from '@/lib/offline'
 import { dispatch } from '@/services/entregaService'
 import { notify } from '@/lib/notificacoes'
 const choices = [...methods, 'VALE'] as const
@@ -238,10 +239,18 @@ export default function Payment() {
           ' • atualizar estoque?'
         }
         onPress={async () => {
-          const id = await dispatch(sale)
+          const id = counter
+            ? await counterSale(sale, clients.cached || products.cached || events.cached)
+            : await dispatch(sale)
+          const deferred = !id
           reset()
           if (router.canDismiss()) router.dismissAll()
-          router.replace(counter ? '/(admin)/entrega/' + id : '/(admin)/inicio')
+          if (deferred)
+            Alert.alert(
+              'Venda salva neste aparelho',
+              'Acompanhe o aviso de pendências até sincronizar. Não repita a venda.',
+            )
+          router.replace(counter && !deferred ? '/(admin)/entrega/' + id : '/(admin)/inicio')
           if (!counter && selected)
             try {
               await notify(selected.email)

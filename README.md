@@ -1,5 +1,24 @@
 # Bornelli • Água e Gás
 
+## Android 2.2 • instalação recomendada
+
+Instale somente o APK mais recente nos dois Androids, sobre a versão anterior, com o mesmo pacote e assinatura. Na primeira abertura use internet. APK não instala no iPhone.
+
+### Rota e retorno
+
+1. Em Carga, rota e turno, inicie o turno. Se a fila for toda sua, use Pegar todas. Confira os itens e os vazios a trazer.
+2. Ordenar por proximidade usa a distância em linha reta dos pinos até o celular. Confira a sequência no Maps. Cada trecho abre até nove destinos. Paradas sem destino continuam na lista.
+3. Confirme as entregas. O check de saída e o de entrega ficam no AsyncStorage até a transação ser aceita. Abra Histórico para desfazer em até cinco minutos antes da conferência. Para devolução parcial, use Não peguei o vazio e digite quantos trouxeram. Utilize Informar problema para fotos e ocorrências.
+4. Ao voltar, use Cheguei na base. Informe dinheiro, quantidade de comprovantes e vazios por tamanho, mesmo quando zero. A administração confere em Retornos e turnos. O botão registra as diferenças, confirma o dinheiro dos pedidos pendentes e preserva o histórico. Evite confirmar o mesmo dinheiro em separado. Turnos e conferências exigem conexão para confirmação pelo servidor.
+5. Encerre o turno, atualize a moto e confira os prazos de óleo e revisão. A distância é a soma em linha reta entre os destinos com pino, sem rastrear a pessoa. A comissão é estimada com base no valor configurado ao encerrar.
+
+### Continuidade e limites
+
+- Uma sessão nativa verificada nas últimas 24 horas pode reabrir usando o perfil correspondente em cache se o servidor demorar mais de cinco segundos. Desativação e troca de função são detectadas quando a conexão volta. Nunca empreste o aparelho desbloqueado. A senha não é salva pelo aplicativo.
+- O balcão pode continuar vendendo o catálogo já carregado. Cada operação local recebe um identificador único. A fila tenta reenviar a cada oito segundos enquanto o app está aberto no perfil original. Ao voltar a conexão, aguarde o aviso de pendências sumir antes de fechar o caixa. O horário oficial dos lançamentos é o do servidor na sincronização. Se houver divergência de saldo, preço ou permissão, a operação permanece pendente. Confira com a administração antes de repetir. Não desinstale, limpe os dados ou troque de aparelho com pendências.
+- Ao abrir a administração com internet, o aplicativo cria uma cópia diária no armazenamento privado local. A leitura é feita por coleção e não é um retrato transacional simultâneo. O backup não inclui senhas, chaves Pix ou tokens. Desinstalar apaga esses arquivos. Em Ajuda e cópias de segurança, exporte uma planilha CSV para local protegido. As colunas identificam coleção, documento, parte e dados JSON. Reúna as partes em ordem para documentos grandes. O app não restaura automaticamente e as fotos podem ocupar espaço. Cópias e listas fazem leituras do Firestore. Monitore a cota gratuita.
+- Não há serviço em segundo plano garantido. Uma falha de push não cancela o pedido. Verifique a fila. Faça um teste nos dois celulares antes de usar no expediente. Sem pagamento real, confira permissões, endereço no Maps, toque do chat com tela bloqueada, leitura de um código, câmera e compartilhamento. Para testes de venda utilize um projeto separado.
+
 ## Android 2.1
 
 - Em Pagamento, use Orçamento para enviar os valores sem reservar estoque. Programar permite agendar um pedido ou sugerir a mesma compra semanalmente. Informe a data e o horário de São Paulo. O app administrativo verifica a agenda a cada 15 segundos enquanto ativo. Se estiver fechado, o agendado depende da reabertura com internet. Mudanças de preço, saldo insuficiente ou cadastro desativado exigem revisão. A sugestão semanal só é enviada ao confirmar.
@@ -90,7 +109,7 @@ No Firestore, guia Dados → Iniciar coleção, digite **emailsPermitidos**. O I
 | criadoEm | timestamp | data e hora atuais |
 | atualizadoEm | timestamp | data e hora atuais |
 
-No celular, escolha Criar conta, informe esse e-mail e sua própria senha, abra o link recebido e toque em Já verifiquei meu e-mail. Verifique a pasta de spam. Se a conta já existir, use Esqueci a senha. Sem verificação, documento e liberação ativa, não há acesso interno. O login de cada perfil é confirmado por dois segundos.
+No celular, escolha Criar conta, informe esse e-mail e sua própria senha, abra o link recebido e toque em Já verifiquei meu e-mail. Verifique a pasta de spam. Se a conta já existir, use Esqueci a senha. Sem verificação, documento e liberação ativa, não há acesso interno. Ao digitar a senha, o login é confirmado por dois segundos.
 
 Em Usuários informe nome e e-mail, escolha Entregador e toque em Liberar acesso. O entregador cria e verifica a própria conta. Desative ou edite o perfil pela mesma tela. A lista de permissões é a fonte de autoridade. O documento usuarios é uma cópia atualizada no acesso. Com conexão, a mudança de perfil ou bloqueio afeta a sessão aberta.
 
@@ -148,10 +167,10 @@ npm audit --omit=dev
 ```
 
 - [x] Fluxos por perfil, cadastro, comanda, recebimentos, controle de estoque e conferência.
-- [x] Dez testes Jest somente para cálculos. Verificação separada no emulador de regras com perfis sintéticos, incluindo tentativa de alteração de preço, leitura indevida, exclusão e retorno acima do pedido.
+- [x] 17 testes Jest somente para cálculos. Verificação separada no emulador de regras com perfis sintéticos, incluindo tentativa de alteração de preço, leitura indevida, exclusão e retorno acima do pedido.
 - [x] TypeScript estrito, lint, Expo Doctor e exportação do bundle Android.
 - [ ] Antes do uso real, validar regras publicadas, login e troca de perfil em dois celulares, push com tela bloqueada, venda concorrente, cache, cancelamento e fechamento. O bundle local não é um APK.
-- [ ] Revisar as dependências transitivas. Na revisão inicial restaram 8 alertas altos e 5 moderados do npm audit. Evite atualizações forçadas sem refazer os testes.
+- [ ] Revisar as dependências transitivas. Na revisão 2.2 restaram 8 alertas altos e 12 moderados do npm audit. Evite atualizações forçadas sem refazer os testes.
 
 Detalhes de uso incluem saldo inicial separado de compras, reenvio de alerta sem duplicar venda e confirmação de preços dentro da transação. Evoluções prioritárias são homologar os fluxos em dois aparelhos, paginar o histórico conforme o volume crescer e adicionar conciliação de devoluções antigas de vasilhames.
 
@@ -161,49 +180,79 @@ Barlow local 500/700/900. Título 32/41, subtítulo 24/31, ação 18/23 em negri
 
 ### Versões diretas
 
-Node 24.22.3, npm 11.19.1, Firebase CLI 16.0.1 e EAS CLI 28.5.0. O package-lock.json fixa as dependências.
+Node 24.22.3 e dependências fixadas no package-lock.json.
 
-```text
+~~~text
 @date-fns/tz@1.5.0
 @expo-google-fonts/barlow@0.4.1
 @hookform/resolvers@7.1.1
+@react-native-async-storage/async-storage@2.2.0
 @react-native-firebase/app@26.4.0
 @react-native-firebase/auth@26.4.0
 @react-native-firebase/firestore@26.4.0
 @types/jest@29.5.14
 @types/react@19.2.18
 date-fns@4.4.0
-eslint-config-expo@55.0.1
 eslint@9.39.5
+eslint-config-expo@55.0.1
+expo@55.0.32
+expo-camera@55.0.23
+expo-clipboard@55.0.17
 expo-constants@55.0.17
+expo-crypto@55.0.19
 expo-dev-client@55.0.41
+expo-file-system@55.0.26
 expo-font@55.0.8
+expo-image-manipulator@55.0.21
+expo-image-picker@55.0.24
 expo-linking@55.0.17
+expo-location@55.1.15
 expo-notifications@55.0.27
 expo-router@55.0.18
+expo-secure-store@55.0.18
+expo-sharing@55.0.25
 expo-splash-screen@55.0.25
 expo-status-bar@55.0.6
 expo-system-ui@55.0.22
-expo@55.0.32
 jest@29.7.0
 jiti@2.7.0
 lucide-react-native@1.97.0
 prettier@3.10.3
+react@19.2.0
 react-hook-form@7.94.0
+react-native@0.83.10
+react-native-qrcode-svg@6.3.60
 react-native-safe-area-context@5.6.2
 react-native-screens@4.23.0
 react-native-svg@15.15.3
-react-native@0.83.10
-react@19.2.0
+react-native-webview@13.16.0
 ts-jest@29.4.16
 typescript@5.9.3
 zod@4.6.7
 zustand@5.1.1
-```
+~~~
 
 ### Arquivos versionados
 
-```text
+~~~text
+app
+  (admin)
+    ajuda.tsx
+    base.tsx
+  (entregador)
+    ajuda.tsx
+    carga.tsx
+src
+  components
+    Help.tsx
+  features
+    entregas
+      Shift.tsx
+  lib
+    backup.ts
+    offline.tsx
+  services
+    turnoService.ts
 .env.example
 .gitignore
 .npmrc
@@ -211,33 +260,34 @@ zustand@5.1.1
 README.md
 app.config.ts
 app.json
-app/
-  (admin)/
+app
+  (admin)
     _layout.tsx
     caixa.tsx
-    cliente/
+    cliente
       [id].tsx
     clientes.tsx
     entrada-estoque.tsx
-    entrega/
+    entrega
       [id].tsx
     entregas.tsx
     estoque.tsx
     fechamento.tsx
     inicio.tsx
-    nova-entrega/
+    nova-entrega
       cliente.tsx
       pagamento.tsx
       produtos.tsx
     produtos-admin.tsx
+    relatorios.tsx
     usuarios.tsx
-  (auth)/
+  (auth)
     aguardando-liberacao.tsx
     criar-conta.tsx
     login.tsx
-  (entregador)/
+  (entregador)
     _layout.tsx
-    entrega/
+    entrega
       [id].tsx
     historico.tsx
     inicio.tsx
@@ -248,59 +298,76 @@ eslint.config.mts
 firebase.json
 firestore.indexes.json
 firestore.rules
+migracao.cts
 package-lock.json
 package.json
-src/
-  components/
+src
+  components
     BadgeStatus.tsx
     BotaoGrande.tsx
-    IrAoDestino.tsx
-    Marca.tsx
     BuscaCliente.tsx
     CampoDinheiro.tsx
     CardEntrega.tsx
     EstadoVazio.tsx
+    IrAoDestino.tsx
+    Marca.tsx
     ModalConfirmacaoSegurar.tsx
+    Photo.tsx
+    Pix.tsx
     SeletorQuantidade.tsx
-  constants/
+  constants
     adaptive.png
     agua10.png
     agua20.png
     agua5.png
     carvao.png
     copos.png
+    cores.ts
     icone.png
     marca.png
     p13.png
     p45.png
     pacote.png
-    cores.ts
     produtosIniciais.ts
-  features/
-    auth/
+  features
+    auth
       Form.tsx
-    caixa/
+      Pin.tsx
+      useAccess.ts
+    caixa
       Day.tsx
-    clientes/
+      Drawer.tsx
+    clientes
       Editor.tsx
-    entregas/
+      Map.tsx
+      Wallet.tsx
+    entregas
+      Agenda.tsx
+      Chat.tsx
+      Options.tsx
       Queue.tsx
       cart.ts
-    estoque/
+    estoque
+      Control.tsx
       Count.tsx
-    fiado/
+      Forecast.tsx
+      Loss.tsx
+    fiado
       Payment.tsx
-    produtos/
+    produtos
       Editor.tsx
-    usuarios/
+    usuarios
+      Settings.tsx
       Users.tsx
-  lib/
+  lib
     calculos.test.ts
     calculos.ts
+    export.ts
     firebase.ts
     formatacao.ts
     notificacoes.ts
-  services/
+    pix.ts
+  services
     authService.ts
     clienteService.ts
     entregaService.ts
@@ -308,9 +375,9 @@ src/
     fiadoService.ts
     produtoService.ts
     usuarioService.ts
-  stores/
+  stores
     sessaoStore.ts
-  types/
+  types
     index.ts
 tsconfig.json
-```
+~~~

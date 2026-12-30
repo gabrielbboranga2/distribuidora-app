@@ -3,7 +3,7 @@
     "name": "Bornelli",
     "icon": "./src/constants/icone.png",
     "slug": "distribuidora-app",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "scheme": "distribuidora",
     "platforms": ["android"],
     "android": {

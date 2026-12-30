@@ -12,6 +12,7 @@ export function payDebt(
   return transact(async (tx) => {
     const client = await read(tx, 'clientes', id),
       debit = correction?.debit
+    ensure(client.ativo !== false, 'Cadastro inativo.')
     ensure(debit || value <= client.totalDevendoCentavos, 'Valor maior que a dívida atual.')
     tx.update(ref('clientes', id), {
       totalDevendoCentavos: balance(

@@ -37,14 +37,29 @@ export function useAccess() {
       let current = true,
         delay: ReturnType<typeof setTimeout> | undefined
       const valid = () => active && current && auth.currentUser?.uid === user.uid
+      let cached: Permit | undefined
       const deadline = setTimeout(() => {
-        if (valid()) show('retry')
-      }, 12000)
+        if (!valid()) return
+        if (
+          restoring &&
+          cached?.ativo &&
+          cached.email === address &&
+          getItem('role.' + user.uid) === cached.perfil &&
+          Date.now() - Number(getItem('verified.' + user.uid)) < 86400000
+        ) {
+          useSession.setState({ permit: cached, ready: true })
+          show('done')
+        } else show('retry')
+      }, 5000)
       const off = onSnapshot(
         ref('emailsPermitidos', address),
         { includeMetadataChanges: true },
         (snapshot) => {
-          if (!valid() || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return
+          if (!valid() || snapshot.metadata.hasPendingWrites) return
+          if (snapshot.metadata.fromCache) {
+            cached = snapshot.data() as Permit | undefined
+            return
+          }
           clearTimeout(deadline)
           const p = snapshot.data() as Permit | undefined
           if (
@@ -65,6 +80,7 @@ export function useAccess() {
             void signOut(auth)
             return
           }
+          setItem('verified.' + user.uid, String(Date.now()))
           setItem(key, p.perfil)
           if (last && last.perfil !== p.perfil) {
             useSession.setState({ permit: undefined, ready: false })

@@ -1,3 +1,5 @@
+import { useDaily } from '@/lib/backup'
+import { Pending } from '@/lib/offline'
 import { useAgenda } from '@/features/entregas/Agenda'
 import { localAlert, register } from '@/lib/notificacoes'
 import { Stack } from 'expo-router'
@@ -8,6 +10,7 @@ import { reconcile } from '@/services/entregaService'
 import { reset } from '@/features/entregas/cart'
 const warned = new Set<string>()
 export default function Layout() {
+  useDaily()
   useAgenda()
   const orders = useRows('entregas'),
     routes = useRows('rotas')
@@ -89,6 +92,7 @@ export default function Layout() {
           Conferência de rotas indisponível. Toque para tentar de novo.
         </Text>
       )}
+      <Pending />
       <Stack screenOptions={{ headerShown: false }} />
     </View>
   )

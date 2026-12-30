@@ -14,6 +14,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { Eye, EyeOff, ArrowLeft, ArrowRight, type LucideIcon } from 'lucide-react-native'
 import { colors as c } from '@/constants/cores'
+import { create } from 'zustand'
+export const sunlight = create(() => ({ on: false }))
 export { c }
 export function Line({
   children,
@@ -26,14 +28,16 @@ export function Line({
   color?: string
   bold?: boolean
 }) {
+  const sun = sunlight((s) => s.on)
+  if (sun) size = Math.max(21, size + 3)
   return (
     <Text
       style={{
-        fontFamily: bold ? 'Barlow_700Bold' : 'Barlow_500Medium',
+        fontFamily: bold || sun ? 'Barlow_700Bold' : 'Barlow_500Medium',
         fontSize: size,
         lineHeight: Math.ceil(size * 1.27),
         letterSpacing: size >= 24 ? -0.45 : 0,
-        color,
+        color: sun && [c.text, c.disabled, c.primary].includes(color) ? '#000000' : color,
         flexShrink: 1,
       }}
     >
@@ -169,6 +173,7 @@ export function Button({
   confirm?: string
   icon?: LucideIcon
 }) {
+  const sun = sunlight((s) => s.on)
   const lock = useRef(false),
     [busy, set] = useState(false)
   async function run() {
@@ -198,7 +203,7 @@ export function Button({
           : void run()
       }
       style={({ pressed }) => ({
-        minHeight: 56,
+        minHeight: sun ? 72 : 56,
         borderRadius: 16,
         paddingHorizontal: 16,
         paddingVertical: 12,
@@ -207,7 +212,9 @@ export function Button({
           : kind === 'primary'
             ? pressed
               ? c.active
-              : c.primary
+              : sun
+                ? '#001532'
+                : c.primary
             : kind === 'accent'
               ? c.accent
               : c.surface,
@@ -235,6 +242,7 @@ export function Button({
   )
 }
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
+  const sun = sunlight((s) => s.on)
   const [focus, set] = useState(false),
     [visible, reveal] = useState(false)
   return (
@@ -258,7 +266,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
             borderColor: focus ? c.primary : c.line,
             borderRadius: 14,
             fontSize: 18,
-            minHeight: 56,
+            minHeight: sun ? 72 : 56,
             padding: 12,
             paddingRight: props.secureTextEntry ? 56 : 12,
           }}

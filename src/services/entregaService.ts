@@ -245,9 +245,17 @@ export async function dispatch(s: Sale, key?: string) {
     return dest.id
   })
 }
-export function report(id: string, returns?: Counts, action = '', expected?: number) {
+export function report(
+  id: string,
+  returns?: Counts,
+  action = '',
+  expected?: number,
+  command = '',
+  photo = '',
+) {
   return transact(async (tx) => {
     const r = await read(tx, 'rotas', id)
+    if (command && r.comando === command) return
     if (expected !== undefined && expected !== (r.revisao || 0))
       throw Error('A rota mudou. Confira a situação atual.')
     ensure(r.entregadorEmail === email(), 'Outra pessoa está com a entrega.')
@@ -274,6 +282,7 @@ export function report(id: string, returns?: Counts, action = '', expected?: num
       status,
       ocorrencia: undo ? '' : action,
       acaoEm: serverTimestamp(),
+      comando: command,
       anterior: undo ? null : r.status,
       revisao: (r.revisao || 0) + 1,
       entregueEm: done ? serverTimestamp() : null,
@@ -281,7 +290,8 @@ export function report(id: string, returns?: Counts, action = '', expected?: num
       quantidadeVaziosPegos: n,
       pegouVazio: n > 0,
     })
-    tx.set(ref('ocorrencias'), {
+    tx.set(ref('ocorrencias', command || undefined), {
+      foto: photo,
       ...stamp(),
       entregadorEmail: email(),
       entregaId: id,

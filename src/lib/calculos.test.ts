@@ -1,5 +1,8 @@
 import {
   balance,
+  loadSummary,
+  difference,
+  distance,
   forecast,
   counted,
   unit,
@@ -102,3 +105,21 @@ test('Previsão considera uma semana mais o mínimo', () => {
 })
 test('Contagem da gaveta em centavos', () =>
   expect(counted({ 5000: 2, 100: 5, 25: 3 })).toBe(10575))
+
+test('Conferência separa dinheiro, cartão e vazios e mostra diferenças', () => {
+  const o = {
+    status: 'ENTREGUE_AGUARDANDO_DINHEIRO',
+    pagamentos: { DINHEIRO: 1500, CARTAO: 1400 },
+    retornos: { 'base-1': 2 },
+  } as unknown as Order
+  const expected = loadSummary([o, { ...o, status: 'PENDENTE' }])
+  expect(difference(expected, { dinheiro: 1400, 'base-1': 1, cartoes: 1 })).toEqual({
+    dinheiro: -100,
+    'base-1': -1,
+    cartoes: 0,
+  })
+})
+test('Distância ignora endereços sem pino', () => {
+  expect(distance({}, { lat: 0, lng: 0 })).toBe(Infinity)
+  expect(distance({ lat: 0, lng: 0 }, { lat: 1, lng: 0 })).toBeCloseTo(111.195, 2)
+})

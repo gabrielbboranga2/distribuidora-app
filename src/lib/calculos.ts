@@ -164,3 +164,41 @@ export function forecast(stock: number, weekly: number, minimum: number) {
 export function counted(notes: Counts) {
   return Object.entries(notes).reduce((s, [k, n]) => balance(s, n * Number(k), 0), 0)
 }
+export function difference(expected: Counts, actual: Counts) {
+  return Object.fromEntries(
+    [...new Set([...Object.keys(expected), ...Object.keys(actual)])].map((k) => [
+      k,
+      (actual[k] || 0) - (expected[k] || 0),
+    ]),
+  )
+}
+export function loadSummary(rows: RouteOrder[]) {
+  let summary: Counts = { dinheiro: 0, cartoes: 0 }
+  for (const o of rows)
+    if (completed(o))
+      summary = adjust(summary, {
+        ...o.retornos,
+        dinheiro: parts(o).DINHEIRO || 0,
+        cartoes: parts(o).CARTAO ? 1 : 0,
+      })
+  return summary
+}
+export function distance(
+  a: { lat?: number | null; lng?: number | null },
+  b: { lat?: number | null; lng?: number | null },
+) {
+  if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) return Infinity
+  const d = Math.PI / 180
+  return (
+    12742 *
+    Math.asin(
+      Math.min(
+        1,
+        Math.sqrt(
+          Math.sin(((a.lat - b.lat) * d) / 2) ** 2 +
+            Math.cos(a.lat * d) * Math.cos(b.lat * d) * Math.sin(((a.lng - b.lng) * d) / 2) ** 2,
+        ),
+      ),
+    )
+  )
+}

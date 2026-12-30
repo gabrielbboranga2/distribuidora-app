@@ -64,6 +64,9 @@ export default function Ticket({
         </>
       )}
       <Items items={o.itens} />
+      {'desconto' in o && typeof o.desconto === 'number' && o.desconto > 0 && (
+        <Line bold>Desconto • {money(o.desconto)}</Line>
+      )}
       <View
         style={{
           marginVertical: 8,

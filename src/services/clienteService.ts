@@ -14,8 +14,20 @@ export function saveClient(
   const r = ref('clientes', id)
   return transact(async (tx) => {
     const data = { ...input, nomeBusca: normalize(input.nome) }
-    if (id) tx.update(r, data)
-    else
+    if (id) {
+      const old = await read(tx, 'clientes', id)
+      ensure(old.ativo !== false, 'Cadastro inativo.')
+      tx.update(r, data)
+      if (JSON.stringify(input.precosEspeciais) !== JSON.stringify(old.precosEspeciais))
+        tx.set(ref('eventos'), {
+          ...stamp(),
+          tipo: 'PREÇO ESPECIAL',
+          clienteId: id,
+          descricao: input.nome,
+          dados: input.precosEspeciais,
+          anterior: old.precosEspeciais,
+        })
+    } else
       tx.set(r, {
         ...stamp(),
         ...data,

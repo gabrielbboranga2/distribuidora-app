@@ -69,6 +69,7 @@ export type Item = {
 export type RouteOrder = Audit &
   Address & {
     versao?: number
+    comando?: string
     telefone?: string
     pagamentos?: Parts
     urgente?: boolean
@@ -102,6 +103,7 @@ export type RouteOrder = Audit &
     limites: Counts
   }
 export type Order = RouteOrder & {
+  base?: string
   usos?: Counts
   taxa?: number
   desconto?: number
@@ -173,7 +175,24 @@ export type EventRow = Audit & {
   data?: string
   inativo?: boolean
 }
+export type Shift = Audit & {
+  entregadorEmail: string
+  tipo: 'INICIO' | 'FIM' | 'BASE' | 'MOTO'
+  ids: string[]
+  dados: Counts
+  km?: number
+  litros?: number
+  oleo?: number
+  manutencao?: number
+  distancia?: number
+  comissao?: number
+  conferido?: boolean
+  diferenca?: Counts
+  observacao?: string
+}
 export type Tables = {
+  turnos: Shift
+  politica: Audit & { limite: number; comissao: number }
   eventos: EventRow
   ajustes: Audit & {
     chave: string

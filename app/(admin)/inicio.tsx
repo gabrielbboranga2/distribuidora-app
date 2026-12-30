@@ -98,6 +98,7 @@ export default function Home() {
           }}
         />
       </View>
+      <Button title="Retornos e turnos" onPress={() => router.push('/(admin)/base')} />
       <Agenda />
       <Forecast />
       {orders.error ? <Button title="Tentar sincronizar" onPress={orders.retry} /> : null}
@@ -155,6 +156,11 @@ export default function Home() {
         .map((d) => (
           <Chat admin driver={d.email} key={d.id} />
         ))}
+      <Button
+        kind="light"
+        title="Ajuda e cópias de segurança"
+        onPress={() => router.push('/(admin)/ajuda')}
+      />
     </Page>
   )
 }

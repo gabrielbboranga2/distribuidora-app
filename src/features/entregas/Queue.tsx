@@ -1,15 +1,16 @@
+import { sunlight, Page, Button, Line, Card, c } from '@/components/BotaoGrande'
 import { Chat } from './Chat'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, View, AppState, Linking } from 'react-native'
 import { router } from 'expo-router'
-import { Page, Button, Line, Card, c } from '@/components/BotaoGrande'
 import Empty from '@/components/EstadoVazio'
 import Ticket from '@/components/CardEntrega'
-import { email, useRows } from '@/lib/firebase'
+import { useRoutes } from '@/lib/offline'
 import { Header } from '@/components/Marca'
 import { register, localAlert } from '@/lib/notificacoes'
 export default function Queue({ history = false }: { history?: boolean }) {
-  const list = useRows('rotas', 'entregadorEmail', email())
+  const sun = sunlight((s) => s.on)
+  const list = useRoutes()
   const [status, setStatus] = useState<Awaited<ReturnType<typeof register>>>()
   const seen = useRef<Set<string> | undefined>(undefined)
   useEffect(() => {
@@ -50,6 +51,13 @@ export default function Queue({ history = false }: { history?: boolean }) {
       {!history && (
         <>
           <Header />
+          <Button title="Carga, rota e turno" onPress={() => router.push('/(entregador)/carga')} />
+          <Button
+            kind="light"
+            title={sun ? 'Modo normal' : 'Alto contraste • sol'}
+            onPress={() => sunlight.setState({ on: !sun })}
+          />
+          <Button kind="light" title="Ajuda" onPress={() => router.push('/(entregador)/ajuda')} />
           <Chat />
           <Line size={28} bold>
             Minha rota • {rows.length}

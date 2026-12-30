@@ -27,7 +27,7 @@ export function Drawer({
   events: Row<'eventos'>[]
   payments: Row<'movimentacoesFiado'>[]
 }) {
-  const [mode, choose] = useState<(typeof modes)[number]>('ABERTURA'),
+  const [selectedMode, choose] = useState<(typeof modes)[number]>('ABERTURA'),
     [value, set] = useState(0),
     [reason, write] = useState(''),
     [photo, pick] = useState(''),
@@ -49,6 +49,7 @@ export function Drawer({
       const time = o.canal === 'BALCAO' ? o.entregueEm : o.dinheiroRecebidoEm
       if (time && day(time) === date) received.DINHEIRO += parts(o).DINHEIRO || 0
     }
+  for (const e of list) if (e.tipo === 'BASE') received.DINHEIRO += e.dados?.dinheiro || 0
   for (const m of payments)
     if (m.formaPagamento && m.formaPagamento !== 'MARCOU')
       received[m.formaPagamento] += m.valorCentavos
@@ -81,6 +82,7 @@ export function Drawer({
       received.DINHEIRO + received.PIX + received.CARTAO - amount('DESPESA'),
     ],
   ]
+  const mode = opening ? (selectedMode === 'ABERTURA' ? 'DESPESA' : selectedMode) : 'ABERTURA'
   const close = mode === 'FECHAMENTO'
   return (
     <Card>

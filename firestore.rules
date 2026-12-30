@@ -57,6 +57,22 @@ service cloud.firestore {
       allow create: if admin() && created(request.resource.data) && client(request.resource.data);
       allow update: if admin() && preserved(request.resource.data) && client(request.resource.data);
     }
+    match /politica/{id} {
+      allow read: if active() && (admin() || driver());
+      function config(d){return d.keys().hasOnly(['criadoEm','criadoPor','limite','comissao']) && valid(d.limite) && valid(d.comissao);}
+      allow create: if admin() && created(request.resource.data) && config(request.resource.data);
+      allow update: if admin() && preserved(request.resource.data) && config(request.resource.data);
+    }
+    match /turnos/{id} {
+      allow read: if party(resource.data);
+      function started(d){return d.entregadorEmail==email() && created(d) && d.tipo in ['INICIO','BASE','MOTO','FIM']
+        && d.ids is list && d.dados is map && valid(d.get('comissao',0)) && valid(d.get('km',0))
+        && d.keys().hasOnly(['entregadorEmail','tipo','ids','dados','km','litros','oleo','manutencao','distancia','comissao','criadoPor','criadoEm']);}
+      allow create: if driver() && started(request.resource.data);
+      allow update: if admin() && resource.data.tipo=='BASE' && resource.data.get('conferido',false)==false
+        && request.resource.data.conferido==true && request.resource.data.conferidoPor==email() && request.resource.data.conferidoEm==request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['conferido','diferenca','conferidoPor','conferidoEm','observacao']);
+    }
     match /eventos/{id} {
       allow read: if admin();
       allow create: if admin() && created(request.resource.data) && valid(request.resource.data.get('valor',0));
@@ -104,8 +120,9 @@ service cloud.firestore {
       function transition(a,b) {
         return a.status!='CANCELADA' && ((b.status=='CANCELADA' && b.motivoCancelamento.matches('.*[^ \\t\\n\\r].*')
           && b.canceladoPor==email() && b.canceladoEm==request.time)
+          || (a.status=='FINALIZADA' && b.diff(a).affectedKeys().hasOnly(['base']) && b.base is string && a.get('base','')=='')
           || (a.status=='ENTREGUE_AGUARDANDO_DINHEIRO' && b.status=='FINALIZADA' && b.dinheiroRecebidoPor==email()
-            && b.dinheiroRecebidoEm==request.time && b.diff(a).affectedKeys().hasOnly(['status','dinheiroRecebidoPor','dinheiroRecebidoEm']))
+            && b.dinheiroRecebidoEm==request.time && b.diff(a).affectedKeys().hasOnly(['base','status','dinheiroRecebidoPor','dinheiroRecebidoEm']))
           || (a.canal=='ENTREGA' && a.dinheiroRecebidoEm==null && sale(b)
             && b.status==getAfter(/databases/$(database)/documents/rotas/$(id)).data.status
             && ((a.status=='PENDENTE' && b.status=='PENDENTE') ||
@@ -119,7 +136,7 @@ service cloud.firestore {
         return d.keys().hasOnly(['clienteId','clienteNome','clienteEndereco','itens','totalCentavos',
         'formaPagamento','trocoParaCentavos','trocoCentavos','status','entregadorEmail','criadoPor','criadoEm',
         'entregueEm','pegouVazio','quantidadeVaziosPegos','retornos','limites','versao','revisao','canal','telefone',
-        'numero','referencia','lat','lng','pagamentos','cartao','pix','troca','urgente','anterior','acaoEm','ocorrencia']) && d.limites.size()<=10;
+        'numero','referencia','lat','lng','pagamentos','cartao','pix','troca','urgente','comando','anterior','acaoEm','ocorrencia']) && d.limites.size()<=10;
       }
       allow create: if admin() && created(request.resource.data) && request.resource.data.status=='PENDENTE' && publicFields(request.resource.data);
       function returned(m,keys,i) {
@@ -137,14 +154,14 @@ service cloud.firestore {
       function confirmation(a,b) {
         let cash=a.pagamentos.get('DINHEIRO',0)>0;
         return a.entregadorEmail==email() && a.versao==2 && b.revisao==a.revisao+1 && b.acaoEm==request.time
-          && b.diff(a).affectedKeys().hasOnly(['status','anterior','ocorrencia','acaoEm','revisao','entregueEm','pegouVazio','quantidadeVaziosPegos','retornos'])
+          && b.diff(a).affectedKeys().hasOnly(['status','comando','anterior','ocorrencia','acaoEm','revisao','entregueEm','pegouVazio','quantidadeVaziosPegos','retornos'])
           && correct(b) && (b.entregueEm!=null || b.quantidadeVaziosPegos==0)
           && ((a.status in ['PENDENTE','A_CAMINHO'] && b.anterior==a.status
             && ((a.status=='PENDENTE' && b.status=='A_CAMINHO' && b.entregueEm==null)
               || (b.status=='OCORRENCIA' && b.entregueEm==null && b.ocorrencia.size()>0)
               || (a.status=='A_CAMINHO' && b.entregueEm==request.time && b.status==(cash?'ENTREGUE_AGUARDANDO_DINHEIRO':'FINALIZADA'))))
             || (b.anterior==null && b.entregueEm==null && b.status==a.anterior && b.status in ['PENDENTE','A_CAMINHO']
-              && request.time<=a.acaoEm+duration.value(300,'s') && get(/databases/$(database)/documents/entregas/$(id)).data.dinheiroRecebidoEm==null));
+              && get(/databases/$(database)/documents/entregas/$(id)).data.get('base','')=='' && request.time<=a.acaoEm+duration.value(300,'s') && get(/databases/$(database)/documents/entregas/$(id)).data.dinheiroRecebidoEm==null));
       }
       allow update: if (driver() && confirmation(resource.data,request.resource.data))
         || (admin() && preserved(request.resource.data) && publicFields(request.resource.data)
