@@ -158,9 +158,9 @@ Node 24.22.3, npm 11.19.1, Firebase CLI 16.0.1 e EAS CLI 28.5.0. O package-lock.
 @date-fns/tz@1.5.0
 @expo-google-fonts/barlow@0.4.1
 @hookform/resolvers@7.1.1
-@react-native-firebase/app@27.2.0
-@react-native-firebase/auth@27.2.0
-@react-native-firebase/firestore@27.2.0
+@react-native-firebase/app@26.4.0
+@react-native-firebase/auth@26.4.0
+@react-native-firebase/firestore@26.4.0
 @types/jest@29.5.14
 @types/react@19.2.18
 date-fns@4.4.0
