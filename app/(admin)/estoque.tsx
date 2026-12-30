@@ -1,9 +1,11 @@
+import { Loss } from '@/features/estoque/Loss'
+import { pile, pileNames } from '@/lib/calculos'
+import { day, money, dateLabel } from '@/lib/formatacao'
 import { ProductArt } from '@/components/Marca'
 import { router } from 'expo-router'
 import { Page, Card, Line, Button, c, Row } from '@/components/BotaoGrande'
 import Empty from '@/components/EstadoVazio'
 import { useRows } from '@/lib/firebase'
-import { money, dateLabel } from '@/lib/formatacao'
 export default function Stock() {
   const products = useRows('produtos'),
     entries = useRows('entradasEstoque')
@@ -19,27 +21,45 @@ export default function Stock() {
         onPress={() => router.push('/(admin)/fechamento')}
       />
       {!products.rows.length && <Empty text="Cadastre produtos no balcão." />}
-      {products.rows.map((p) => (
-        <Card key={p.id}>
-          <Row>
-            <ProductArt name={p.nome} />
-            <Line bold>
-              {p.nome}
-              {!p.ativo ? ' • inativo' : ''}
-            </Line>
-          </Row>
-          <Line>
-            {p.temVasilhame
-              ? p.estoqueCheios + ' cheios • ' + p.estoqueVazios + ' vazios'
-              : p.estoqueQuantidade + ' unidades'}
+      {entries.rows
+        .filter((e) => e.validade && e.validade <= day(undefined, 30))
+        .map((e) => (
+          <Line key={e.id} bold color={c.error}>
+            {e.nomeProduto} • conferir validade {e.validade}
           </Line>
-          {(p.temVasilhame ? p.estoqueCheios : p.estoqueQuantidade) <= 5 && (
-            <Line bold color={c.error}>
-              Estoque baixo
+        ))}
+      {products.rows
+        .filter((p) => !['base-4', 'base-5'].includes(p.id) && (p.grupo || pile(p.id)) === p.id)
+        .map((p) => (
+          <Card key={p.id}>
+            <Row>
+              <ProductArt name={pileNames[p.id] || p.nome} />
+              <Line bold>
+                {pileNames[p.id] || p.nome}
+                {!p.ativo ? ' • inativo' : ''}
+              </Line>
+            </Row>
+            <Line>
+              {p.temVasilhame
+                ? products.rows
+                    .filter((b) => (b.grupo || pile(b.id)) === p.id)
+                    .map((b) => b.nome + ' • ' + b.estoqueCheios + ' cheios')
+                    .join('\n') +
+                  '\n' +
+                  p.estoqueVazios +
+                  ' vazios • ' +
+                  (p.avariados || 0) +
+                  ' avariados'
+                : p.estoqueQuantidade + ' unidades'}
             </Line>
-          )}
-        </Card>
-      ))}
+            {p.temVasilhame && <Loss id={p.id} />}
+            {(p.temVasilhame ? p.estoqueCheios : p.estoqueQuantidade) <= 5 && (
+              <Line bold color={c.error}>
+                Estoque baixo
+              </Line>
+            )}
+          </Card>
+        ))}
       <Line bold size={24}>
         Compras
       </Line>

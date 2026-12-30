@@ -52,35 +52,76 @@ service cloud.firestore {
       allow read: if admin();
       function client(d) {
         return valid(d.totalDevendoCentavos) && valid(d.quantidadePedidos) && d.precosEspeciais is map
-          && d.vasilhamesDevendo is map && d.nome.size() > 0 && d.endereco.size() > 0;
+          && d.vasilhamesDevendo is map && d.nome.size() > 0 && d.endereco is string;
       }
       allow create: if admin() && created(request.resource.data) && client(request.resource.data);
       allow update: if admin() && preserved(request.resource.data) && client(request.resource.data);
     }
+    match /eventos/{id} {
+      allow read: if admin();
+      allow create: if admin() && created(request.resource.data) && valid(request.resource.data.get('valor',0));
+    }
+    match /ajustes/{id} {
+      allow read: if admin();
+      allow create: if admin() && created(request.resource.data);
+      allow update: if admin() && preserved(request.resource.data);
+    }
+    match /contatos/{id} {
+      allow read: if admin() || (driver() && (id == email() || resource.data.perfil == 'ADMINISTRACAO'));
+      function own(d) { return active() && id==email() && d.email==id && d.perfil==permit().perfil && d.ativo==true
+          && d.nome==permit().nome && d.telefone==permit().get('telefone',''); }
+      allow create: if created(request.resource.data) && (admin() || own(request.resource.data));
+      allow update: if preserved(request.resource.data) && (admin() || (own(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pushToken']) && request.resource.data.pushToken is string));
+    }
+    function routeOf(d) {
+      return get(/databases/$(database)/documents/rotas/$(d.entregaId)).data.entregadorEmail==d.entregadorEmail;
+    }
+    function party(d) {return admin() || (driver() && d.entregadorEmail==email());}
+    match /mensagens/{id} {
+      allow read: if party(resource.data);
+      allow create: if party(request.resource.data) && created(request.resource.data)
+        && request.resource.data.lida==false && request.resource.data.texto is string && request.resource.data.texto.size()<=2000
+        && (request.resource.data.entregaId=='' || routeOf(request.resource.data));
+      allow update: if party(resource.data) && resource.data.criadoPor!=email()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lida']) && request.resource.data.lida==true;
+    }
+    match /ocorrencias/{id} {
+      allow read: if party(resource.data);
+      allow create: if party(request.resource.data) && created(request.resource.data) && routeOf(request.resource.data);
+    }
     match /entregas/{id} {
       allow read: if admin();
-      allow create: if admin() && created(request.resource.data) && request.resource.data.status == 'PENDENTE'
-        && valid(request.resource.data.totalCentavos) && valid(request.resource.data.trocoCentavos)
-        && valid(request.resource.data.trocoParaCentavos);
-      function transition(a,b) {
-        return b.diff(a).affectedKeys().hasOnly(['status','processada','entregueEm','retornos','pegouVazio',
-          'quantidadeVaziosPegos','motivoCancelamento','canceladoPor','canceladoEm','dinheiroRecebidoEm','dinheiroRecebidoPor'])
-          && ((a.status in ['PENDENTE','A_CAMINHO'] && (
-              (b.status == 'CANCELADA' && b.motivoCancelamento is string && b.motivoCancelamento.matches('.*[^ \\t\\n\\r].*')
-                && b.canceladoPor == email() && b.canceladoEm == request.time)
-              || (b.status in ['A_CAMINHO','ENTREGUE_AGUARDANDO_DINHEIRO','FINALIZADA']
-                && b.status == getAfter(/databases/$(database)/documents/rotas/$(id)).data.status)))
-            || (a.status == 'ENTREGUE_AGUARDANDO_DINHEIRO' && b.status == 'FINALIZADA'
-              && b.dinheiroRecebidoPor == email() && b.dinheiroRecebidoEm == request.time));
+      function sale(d) {
+        return valid(d.totalCentavos) && valid(d.trocoCentavos) && valid(d.trocoParaCentavos)
+          && d.versao==2 && d.pagamentos is map && valid(d.get('taxa',0))
+          && valid(d.pagamentos.get('PIX',0)) && valid(d.pagamentos.get('DINHEIRO',0))
+          && valid(d.pagamentos.get('CARTAO',0)) && valid(d.pagamentos.get('MARCOU',0))
+          && valid(d.pagamentos.get('VALE',0)) && d.totalCentavos==d.pagamentos.get('DINHEIRO',0)+d.pagamentos.get('PIX',0)+d.pagamentos.get('CARTAO',0)+d.pagamentos.get('MARCOU',0)+d.pagamentos.get('VALE',0);
       }
-      allow update: if admin() && transition(resource.data,request.resource.data);
+      allow create: if admin() && created(request.resource.data) && sale(request.resource.data)
+        && (request.resource.data.status=='PENDENTE' || (request.resource.data.canal=='BALCAO' && request.resource.data.status=='FINALIZADA'));
+      function transition(a,b) {
+        return a.status!='CANCELADA' && ((b.status=='CANCELADA' && b.motivoCancelamento.matches('.*[^ \\t\\n\\r].*')
+          && b.canceladoPor==email() && b.canceladoEm==request.time)
+          || (a.status=='ENTREGUE_AGUARDANDO_DINHEIRO' && b.status=='FINALIZADA' && b.dinheiroRecebidoPor==email()
+            && b.dinheiroRecebidoEm==request.time && b.diff(a).affectedKeys().hasOnly(['status','dinheiroRecebidoPor','dinheiroRecebidoEm']))
+          || (a.canal=='ENTREGA' && a.dinheiroRecebidoEm==null && sale(b)
+            && b.status==getAfter(/databases/$(database)/documents/rotas/$(id)).data.status
+            && ((a.status=='PENDENTE' && b.status=='PENDENTE') ||
+             b.diff(a).affectedKeys().hasOnly(['status','ocorrencia','revisao','processada','entregueEm','retornos','pegouVazio','quantidadeVaziosPegos']))));
+      }
+      allow update: if admin() && preserved(request.resource.data) && transition(resource.data,request.resource.data);
     }
     match /rotas/{id} {
       allow read: if admin() || (driver() && resource.data.entregadorEmail == email());
-      allow create: if admin() && created(request.resource.data) && request.resource.data.status == 'PENDENTE'
-        && request.resource.data.keys().hasOnly(['clienteId','clienteNome','clienteEndereco','itens','totalCentavos',
+      function publicFields(d) {
+        return d.keys().hasOnly(['clienteId','clienteNome','clienteEndereco','itens','totalCentavos',
         'formaPagamento','trocoParaCentavos','trocoCentavos','status','entregadorEmail','criadoPor','criadoEm',
-        'entregueEm','pegouVazio','quantidadeVaziosPegos','retornos','limites']) && request.resource.data.limites.size() <= 10;
+        'entregueEm','pegouVazio','quantidadeVaziosPegos','retornos','limites','versao','revisao','canal','telefone',
+        'numero','referencia','lat','lng','pagamentos','cartao','pix','troca','urgente','anterior','acaoEm','ocorrencia']) && d.limites.size()<=10;
+      }
+      allow create: if admin() && created(request.resource.data) && request.resource.data.status=='PENDENTE' && publicFields(request.resource.data);
       function returned(m,keys,i) {
         let n = keys.size() > i ? m.get(keys[i],0) : 0;
         return valid(n) && (keys.size() <= i || n <= resource.data.limites[keys[i]]) ? n : -10000000;
@@ -94,17 +135,21 @@ service cloud.firestore {
             +returned(m,k,4)+returned(m,k,5)+returned(m,k,6)+returned(m,k,7)+returned(m,k,8)+returned(m,k,9);
       }
       function confirmation(a,b) {
-        let changes = b.diff(a).affectedKeys();
-        return a.entregadorEmail == email() && a.status in ['PENDENTE','A_CAMINHO']
-          && ((changes.hasOnly(['status']) && a.status == 'PENDENTE' && b.status == 'A_CAMINHO')
-            || (changes.hasOnly(['status','entregueEm','pegouVazio','quantidadeVaziosPegos','retornos'])
-              && b.entregueEm == request.time && correct(b)
-              && b.status == (a.formaPagamento == 'DINHEIRO' ? 'ENTREGUE_AGUARDANDO_DINHEIRO' : 'FINALIZADA')));
+        let cash=a.pagamentos.get('DINHEIRO',0)>0;
+        return a.entregadorEmail==email() && a.versao==2 && b.revisao==a.revisao+1 && b.acaoEm==request.time
+          && b.diff(a).affectedKeys().hasOnly(['status','anterior','ocorrencia','acaoEm','revisao','entregueEm','pegouVazio','quantidadeVaziosPegos','retornos'])
+          && correct(b) && (b.entregueEm!=null || b.quantidadeVaziosPegos==0)
+          && ((a.status in ['PENDENTE','A_CAMINHO'] && b.anterior==a.status
+            && ((a.status=='PENDENTE' && b.status=='A_CAMINHO' && b.entregueEm==null)
+              || (b.status=='OCORRENCIA' && b.entregueEm==null && b.ocorrencia.size()>0)
+              || (a.status=='A_CAMINHO' && b.entregueEm==request.time && b.status==(cash?'ENTREGUE_AGUARDANDO_DINHEIRO':'FINALIZADA'))))
+            || (b.anterior==null && b.entregueEm==null && b.status==a.anterior && b.status in ['PENDENTE','A_CAMINHO']
+              && request.time<=a.acaoEm+duration.value(300,'s') && get(/databases/$(database)/documents/entregas/$(id)).data.dinheiroRecebidoEm==null));
       }
       allow update: if (driver() && confirmation(resource.data,request.resource.data))
-        || (admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-          && resource.data.status in ['PENDENTE','A_CAMINHO'] && request.resource.data.status == 'CANCELADA'
-          && getAfter(/databases/$(database)/documents/entregas/$(id)).data.status == 'CANCELADA');
+        || (admin() && preserved(request.resource.data) && publicFields(request.resource.data)
+          && ((resource.data.status=='PENDENTE' && request.resource.data.status=='PENDENTE')
+            || (request.resource.data.status=='CANCELADA' && getAfter(/databases/$(database)/documents/entregas/$(id)).data.status=='CANCELADA')));
     }
     match /entradasEstoque/{id} {
       allow read: if admin();

@@ -8,19 +8,18 @@ import {
   getIdToken,
 } from '@react-native-firebase/auth'
 import { auth, ensure, checkProject } from '@/lib/firebase'
-import { exit, useSession } from '@/stores/sessaoStore'
+import { useSession } from '@/stores/sessaoStore'
 export async function logout() {
-  exit()
   await signOut(auth)
 }
 export async function login(email: string, password: string, create: boolean) {
   checkProject()
+  useSession.setState({ manual: !create })
   const { user } = await (create ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(
     auth,
     email,
     password,
   )
-  useSession.setState({ waiting: true })
   if (create) await sendEmailVerification(user)
 }
 export async function verify() {

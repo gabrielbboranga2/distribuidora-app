@@ -1,3 +1,4 @@
+import { Settings } from './Settings'
 import { Alert } from 'react-native'
 import { notify } from '@/lib/notificacoes'
 import { useState } from 'react'
@@ -9,12 +10,20 @@ import type { Role } from '@/types'
 export default function Users() {
   const list = useRows('emailsPermitidos'),
     devices = useRows('usuarios'),
+    [phone, dial] = useState(''),
     [address, set] = useState(''),
     [name, rename] = useState(''),
     [role, choose] = useState<Role>('ENTREGADOR')
   return (
     <Page title="Usuários" sources={[list, devices]}>
+      <Settings />
       <Card>
+        <Field
+          label="Telefone com DDD"
+          keyboardType="phone-pad"
+          value={phone}
+          onChangeText={dial}
+        />
         <Field label="Nome" value={name} onChangeText={rename} />
         <Field
           label="E-mail"
@@ -33,7 +42,8 @@ export default function Users() {
           title="Liberar acesso"
           confirm={address + ' • ' + labels[role]}
           onPress={async () => {
-            await savePermit(address, name, role, true)
+            await savePermit(address, name, role, true, phone)
+            dial('')
             set('')
             rename('')
           }}
@@ -75,6 +85,7 @@ export default function Users() {
             onPress={() => {
               set(p.email)
               rename(p.nome)
+              dial(p.telefone || '')
               choose(p.perfil)
             }}
           />
@@ -82,7 +93,7 @@ export default function Users() {
             title={p.ativo ? 'Desativar' : 'Reativar'}
             kind="light"
             confirm={'Alterar acesso de ' + p.nome + '?'}
-            onPress={() => savePermit(p.email, p.nome, p.perfil, !p.ativo)}
+            onPress={() => savePermit(p.email, p.nome, p.perfil, !p.ativo, p.telefone)}
           />
         </Card>
       ))}

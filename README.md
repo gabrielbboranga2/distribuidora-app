@@ -1,14 +1,8 @@
 # Bornelli • Água e Gás
 
-## Android 1.1
+## Android 2.0
 
-Instale o APK novo sobre o anterior. O formato APK é exclusivo do Android. O ícone de olho alterna a exibição da senha em cada campo. Ao criar a conta, digite a mesma senha nas duas linhas.
-
-A tela de produtos tem filtros por categoria, ilustrações locais e total fixo. Os desenhos representam o tipo de produto. Confira a marca e o volume no nome. Quando o saldo estiver zerado, toque em **Dar entrada** e informe o estoque físico existente ou a nova compra.
-
-No Android do entregador, use a conta autorizada, confirme o e-mail e toque em **Ativar alertas**. Na Administração, abra **Usuários → Testar notificação**. O teste não movimenta o caixa, não cria pedidos nem altera o estoque. O Expo confirma a aceitação da solicitação. Confira o recebimento no aparelho.
-
-Na fila ou no detalhe da entrega, **VAMOS** envia apenas o endereço ao Google Maps e solicita navegação. Sem o aplicativo, tenta abrir as direções pelo navegador. Inclua número, bairro, cidade e UF no cadastro e confira o destino sugerido antes de sair. Abrir o mapa não altera o status da entrega.
+Instale a atualização sobre o APK existente nos dois Androids. O Firebase nativo restaura a sessão. Ao reabrir, o aplicativo valida o perfil no servidor. Use Sair ao mudar de pessoa. Em Usuários, configure o telefone com DDD, ative alertas, confira a chave Pix no banco e, se desejar, crie um PIN local de quatro dígitos. Cada administrador configura o PIN em seu aparelho.
 
 Aplicativo Android para registrar pedidos, controlar vasilhames, cobrar fiado e conferir o dinheiro do entregador. A **Administração** opera o balcão e os saldos. O **Entregador** consulta apenas a própria rota e confirma entregas.
 
@@ -117,23 +111,20 @@ eas build --platform android --profile preview
 
 Aguarde o estado Finished. Abra o link do build no celular e toque em Install ou Download. Se solicitado, permita temporariamente instalar desta fonte, confirme e retire essa permissão depois. Para gerar o AAB da Play Store, execute `eas build --platform android --profile production`. O AAB não é o APK.
 
-## 7. Operação no balcão
+## 7. Operação
 
-- **Produtos** → Cadastrar produtos iniciais cria 16 itens com IDs fixos. Repetir preserva preços e saldos. Edite preços ou desative um produto. Preço a prazo zero usa o valor à vista.
-- **Estoque** → Entrada de mercadoria → escolha o produto. Para migrar o caderno, use Registrar saldo inicial sem compra. Nas compras seguintes, lance o recebido, vazios enviados, valor total, forma, fornecedor e observação. O custo por unidade é arredondado para o centavo mais próximo. Alerta baixo em cinco unidades ou menos.
-- **Clientes** → Novo cliente ou Editar cliente e preços. Um valor especial positivo tem prioridade inclusive no fiado. Zero remove a condição. Para convênio com preço à vista, registre o preço atual como especial e revise se mudar a tabela. Use o campo de aviso para exigir pedido de compra. Exemplos de valores de contrato para gás são R$ 123,00 e R$ 140,00. Para água, R$ 16,00. Nenhum cliente real vem no código.
-- **Nova entrega** → Produtos → Enviar para entregador → Cliente → Pagamento. Confirme endereço, aviso, entregador e valor. Os campos monetários recebem dígitos em centavos. Para R$ 20,00 digite 2000. Uma Vita de R$ 15,00 deve mostrar R$ 5,00 de troco. Repetir o último pedido aplica preços atuais. A falta de saldo bloqueia o envio.
-- **Minha rota** → Abrir entrega → A caminho → Entreguei. Ajuste os vazios por produto. Zero significa que todos ficaram devendo. Segure por dois segundos. Pix, cartão e fiado terminam nessa etapa. Dinheiro aguarda Recebi o dinheiro do entregador na administração. O Histórico do entregador mantém a confirmação original.
-- **Entregas** → Conferência permite cancelar pedidos em aberto com motivo. O estoque volta e o fiado recebe lançamento contrário. Confira pagamentos parciais antes de cancelar. Nenhuma entrega é apagada.
-- **Cliente** → Conta permite receber parcialmente e fazer correção com motivo. Correções ajustam o saldo sem movimentar dinheiro. Um recebimento real lançado errado continua visível no caixa original e exige conferência administrativa.
-- **Caixa** usa a data de criação da venda em São Paulo, inclui pedidos abertos, exclui cancelados e separa o recebimento de contas pela data do pagamento. A pendência reflete a situação atual das vendas daquela data. Balcão agrega todas as datas.
-- **Fechamento** registra uma contagem diária sem sobrescrever o estoque. O esperado é o saldo transacional acumulado até a conferência. Cheios partem da abertura, somam compras e retiram vendas líquidas de cancelamentos. Vazios somam retornos e retiram os enviados. Aguarde a sincronização, encerre os pedidos e confira as diferenças antes de salvar. Não há bloqueio de vendas posteriores.
+- Em Estoque, registre a contagem inicial ou uma compra. Informe a marca, a quantidade e os vazios enviados. Se houver boleto, preencha o vencimento. O prazo de validade serve para conferência do lote.
+- Nova entrega reserva os cheios. Selecione a marca para a troca ou o galão completo. Completo também consome um vazio do mesmo tamanho. A venda no balcão pode ser anônima e termina imediatamente.
+- Em Clientes, adicione vales e configure os preços por produto. Os valores monetários são digitados em centavos. Para R$ 20,00 digite 2000. O vale é recebido na compra. No resgate, o produto tem prioridade sobre o crédito em reais. Confira a divisão antes de enviar. O QR estático não verifica o pagamento bancário.
+- Em Minha rota, confirme a saída e depois a entrega. O padrão recolhe todos os vazios. Se nenhum voltou, toque em Não peguei o vazio. Para outras situações registre a ocorrência e avise a administração. A conferência de dinheiro fica restrita à administração.
+- Em Entregas, confira pedidos, urgências, ocorrências e valores. No plano gratuito mantenha um administrador conectado com o app aberto. É esse aparelho que processa confirmações em transações, atualiza fiado e vales e dispara avisos de atraso. Sem ele, o check permanece na rota até a sincronização. Antes do fechamento, confira os retornos pendentes e divergências.
+- Mapa e telefone dependem dos dados do cliente. Revise o pino antes de salvar. A cobertura do Street View varia. Para alertas, permita som e vibração e verifique Usuários → Testar notificação. O aceite do Expo não garante som físico.
 
-## 8. Segurança e limites
+## 8. Migração e segurança
 
-As regras operam em documentos inteiros. Por isso, entregas é administrativa e rotas contém a parte operacional sem o segundo check. O entregador só pode alterar a confirmação de sua rota. O painel administrativo conectado processa retornos e atualiza a entrega em transação idempotente. Com o painel fechado a confirmação permanece na rota até ele reabrir. Não existe servidor próprio. Até dez tipos de vasilhames por pedido são validados individualmente nas regras.
+O módulo migracao.cts usa o cliente REST autenticado da administração. A função migrate recebe o cliente, o ID do projeto e um booleano de gravação, falso por padrão. Execute primeiro em simulação. Não abra pedidos durante a atualização. O documento privado eventos/pilhas-v2 impede repetição e guarda os campos anteriores. A pilha de 20 L fica no documento base-1 e a marca base-2 mantém os cheios próprios. Para reverter, suspenda as vendas, confira movimentos posteriores, restaure apenas campos afetados com os saldos anteriores, publique as regras do commit anterior e reinstale a versão compatível. Nunca sobrescreva operações posteriores.
 
-O Firestore nativo guarda leituras no aparelho. Após autenticação online, os registros já consultados continuam disponíveis em quedas de rede. Abrir do zero exige login e autorização online. As [transações do Firestore](https://firebase.google.com/docs/firestore/manage-data/transactions) exigem conexão. Não há fila de vendas offline. Use bloqueio de tela, aparelhos confiáveis e limpe dados do aplicativo antes de transferir um aparelho a outra pessoa.
+O Firestore mantém o cache local. Use bloqueio de tela e aparelhos confiáveis. As fotos ficam comprimidas no Firestore e consomem a cota gratuita. O entregador consulta as rotas atribuídas, suas mensagens e os contatos operacionais da administração. O PIN é uma proteção de interface. As regras do servidor controlam o acesso.
 
 **Nunca publique** senhas, códigos de login, tokens, dados reais de clientes, .env, google-services.json, chaves de serviço, arquivos de assinatura, credenciais de push, cópias do banco ou logs de depuração. Use somente .env.example vazio no Git. A pasta .local é temporária, ignorada e usada apenas para emulador e exportações de verificação.
 

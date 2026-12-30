@@ -1,3 +1,6 @@
+import { Wallet } from '@/features/clientes/Wallet'
+import { merge } from '@/services/clienteService'
+import { pileNames } from '@/lib/calculos'
 import { useState } from 'react'
 import { useLocalSearchParams } from 'expo-router'
 import { Page, Button, Card, Line } from '@/components/BotaoGrande'
@@ -10,10 +13,15 @@ export default function Client() {
   const { id } = useLocalSearchParams<{ id: string }>(),
     clients = useRows('clientes'),
     products = useRows('produtos'),
-    credits = useRows('movimentacoesFiado', 'clienteId', id),
-    orders = useRows('entregas', 'clienteId', id),
+    credits = useRows('movimentacoesFiado'),
+    orders = useRows('entregas'),
     [edit, show] = useState(false)
   const r = clients.rows.find((x) => x.id === id)
+  const ids = [id, ...(r?.historico || [])]
+  const history = orders.rows
+      .filter((o) => ids.includes(o.clienteId))
+      .sort((a, b) => b.criadoEm?.seconds - a.criadoEm?.seconds),
+    ledger = credits.rows.filter((m) => ids.includes(m.clienteId))
   return (
     <Page title={r?.nome ?? 'Cliente'} sources={[clients, products, credits, orders]}>
       {r ? (
@@ -21,7 +29,20 @@ export default function Client() {
           <Line>
             {r.endereco} • {r.telefone}
           </Line>
-          <Line>{r.avisoEspecial || r.observacao}</Line>
+          <Line>
+            {r.avisoEspecial} {r.observacao}
+          </Line>
+          <Line>
+            {r.quantidadePedidos} pedidos • último{' '}
+            {history.length ? dateLabel(history[0].criadoEm) : 'nenhum'}
+          </Line>
+          <Line>Limite {r.limite ? money(r.limite) : 'livre'}</Line>
+          {Object.entries(r.precosEspeciais).map(([k, v]) => (
+            <Line key={k}>
+              {products.rows.find((p) => p.id === k)?.nome} • {money(v)}
+            </Line>
+          ))}
+          <Wallet client={r} products={products.rows} />
           <Button
             kind="light"
             title={edit ? 'Fechar edição' : 'Editar cliente e preços'}
@@ -33,13 +54,32 @@ export default function Client() {
           </Line>
           {Object.entries(r.vasilhamesDevendo).map(([key, n]) => (
             <Line key={key}>
-              {products.rows.find((p) => p.id === key)?.nome} • {n} vazios a devolver
+              {pileNames[key] || products.rows.find((p) => p.id === key)?.nome} • {n} vazios a
+              devolver
             </Line>
           ))}
+          {edit &&
+            clients.rows
+              .filter((x) => x.id !== id && x.ativo !== false)
+              .map((x) => (
+                <Button
+                  kind="light"
+                  key={x.id}
+                  title={'Unir ' + x.nome + ' a este cadastro'}
+                  confirm={
+                    'Transferir os saldos e vincular o histórico de ' +
+                    x.nome +
+                    ' a ' +
+                    r.nome +
+                    '?'
+                  }
+                  onPress={() => merge(id, x.id, orders.rows)}
+                />
+              ))}
           <Payment id={id} />
           <Line bold>Conta</Line>
-          {!credits.rows.length && <Empty />}
-          {[...credits.rows]
+          {!ledger.length && <Empty />}
+          {[...ledger]
             .sort((a, b) => b.criadoEm?.seconds - a.criadoEm?.seconds)
             .map((m) => (
               <Card key={m.id}>
@@ -51,7 +91,7 @@ export default function Client() {
               </Card>
             ))}
           <Line bold>Pedidos</Line>
-          {orders.rows.map((o) => (
+          {history.map((o) => (
             <Line key={o.id}>
               {dateLabel(o.criadoEm)} •{' '}
               {o.itens.map((i) => i.quantidade + ' × ' + i.nome).join(', ')} •{' '}

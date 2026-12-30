@@ -19,6 +19,8 @@ export const labels = {
   DINHEIRO: 'Dinheiro',
   PIX: 'Pix',
   CARTAO: 'Cartão',
+  VALE: 'Vale',
+  OCORRENCIA: 'Ocorrência',
   MARCOU: 'Marcou',
   PENDENTE: 'Pendente',
   A_CAMINHO: 'A caminho',

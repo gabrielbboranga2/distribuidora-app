@@ -1,4 +1,4 @@
-import type { Item, Row, Counts, Method, Order, Credit } from '@/types'
+import type { Item, Row, Counts, Method, Order, Credit, Parts, RouteOrder } from '@/types'
 export function balance(start: number, incoming: number, outgoing: number) {
   if (
     ![start, incoming, outgoing].every((x) => Number.isSafeInteger(x) && x >= 0) ||
@@ -42,10 +42,11 @@ export function cash(orders: Order[], credits: Credit[]) {
   let sold = 0,
     pending = 0
   for (const o of orders)
-    if (o.status !== 'CANCELADA') {
-      sales[o.formaPagamento] += o.totalCentavos
-      sold += o.totalCentavos
-      if (o.status === 'ENTREGUE_AGUARDANDO_DINHEIRO') pending += o.totalCentavos
+    if (completed(o)) {
+      const p = parts(o)
+      for (const k of Object.keys(sales) as Method[]) sales[k] += p[k] ?? 0
+      sold += o.totalCentavos - (p.VALE ?? 0)
+      if (o.status === 'ENTREGUE_AGUARDANDO_DINHEIRO') pending += p.DINHEIRO ?? 0
     }
   return {
     sales,
@@ -56,4 +57,101 @@ export function cash(orders: Order[], credits: Credit[]) {
       0,
     ),
   }
+}
+
+export const completed = (o: RouteOrder) =>
+  ['FINALIZADA', 'ENTREGUE_AGUARDANDO_DINHEIRO'].includes(o.status)
+export const parts = (o: RouteOrder): Parts =>
+  o.pagamentos ?? { [o.formaPagamento]: o.totalCentavos }
+export const pile = (id: string) => (id === 'base-2' ? 'base-1' : id)
+export const pileNames: Record<string, string> = {
+  'base-1': 'Galão 20L',
+  'base-3': 'Galão 10L',
+  'base-0': 'Botijão P13',
+  'base-12': 'Botijão P45',
+}
+export const sumMap = (map: Counts) => Object.values(map).reduce((s, n) => balance(s, n, 0), 0)
+export function adjust(map: Counts = {}, delta: Counts = {}, factor = 1) {
+  const out = { ...map }
+  for (const [key, v] of Object.entries(delta)) {
+    const next = (out[key] ?? 0) + factor * v
+    if (!Number.isSafeInteger(next) || next < 0)
+      throw Error('Saldo insuficiente. Confira o estoque, os vales e as devoluções.')
+    out[key] = next
+  }
+  return out
+}
+export function buildItems(
+  products: Row<'produtos'>[],
+  cart: Counts,
+  special: Counts = {},
+  later = false,
+) {
+  const result: Item[] = []
+  for (const [key, n] of Object.entries(cart)) {
+    if (!n) continue
+    const [id, brand] = key.split(':')
+    const p = products.find((v) => v.id === id),
+      s = products.find((v) => v.id === (brand || id))
+    if (!p || !s || !p.ativo || !s.ativo) throw Error('Produto indisponível. Revise o pedido.')
+    const complete = id === 'base-4' || id === 'base-5'
+    const group = s.grupo || pile(s.id)
+    if (
+      (complete && (!brand || group !== (id === 'base-4' ? 'base-1' : 'base-3'))) ||
+      (!complete && brand)
+    )
+      throw Error('Escolha a marca do galão completo.')
+    const price =
+      special[key] ?? special[id] ?? ((later && p.precoPrazoCentavos) || p.precoCentavos)
+    result.push({
+      produtoId: id,
+      estoqueId: s.id,
+      opcao: key,
+      pilha: s.temVasilhame ? group : '',
+      completo: complete,
+      nome: p.nome + (complete ? ' • ' + s.nome : ''),
+      quantidade: balance(0, n, 0),
+      precoUnitarioCentavos: price,
+      subtotalCentavos: balance(0, n * price, 0),
+      temVasilhame: s.temVasilhame && !complete,
+    })
+  }
+  return result
+}
+export function inventory(items: Item[]) {
+  let full: Counts = {},
+    empty: Counts = {},
+    returns: Counts = {}
+  for (const i of items) {
+    const id = i.estoqueId || i.produtoId,
+      k = i.pilha || pile(id),
+      q = i.quantidade
+    full = adjust(full, { [id]: q })
+    if (i.completo) empty = adjust(empty, { [k]: q })
+    else if (i.temVasilhame) returns = adjust(returns, { [k]: q })
+  }
+  return { full, empty, returns }
+}
+export function vouchers(items: Item[], amount: number, available: Counts) {
+  let left = amount
+  const used: Counts = {}
+  for (const i of items) {
+    const k = i.opcao || i.produtoId,
+      n = Math.min(i.quantidade, available[k] || 0, Math.floor(left / i.precoUnitarioCentavos))
+    if (n) {
+      used[k] = n
+      left -= n * i.precoUnitarioCentavos
+    }
+  }
+  if (left) used.credito = left
+  adjust(available, used, -1)
+  return used
+}
+export function denominations(cents: number) {
+  const notes: Counts = {}
+  for (const n of [20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 25, 10, 5, 1]) {
+    if (cents >= n) notes[n] = Math.floor(cents / n)
+    cents %= n
+  }
+  return notes
 }

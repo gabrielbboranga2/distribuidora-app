@@ -1,12 +1,38 @@
+import { localAlert, register } from '@/lib/notificacoes'
 import { Stack } from 'expo-router'
 import { useEffect } from 'react'
 import { Alert, View, Text } from 'react-native'
 import { useRows } from '@/lib/firebase'
 import { reconcile } from '@/services/entregaService'
 import { reset } from '@/features/entregas/cart'
+const warned = new Set<string>()
 export default function Layout() {
   const orders = useRows('entregas'),
     routes = useRows('rotas')
+  useEffect(() => {
+    void register()
+  }, [])
+  useEffect(() => {
+    const check = () => {
+      for (const o of orders.rows) {
+        if (!['PENDENTE', 'A_CAMINHO'].includes(o.status)) continue
+        const minutes = (Date.now() - o.criadoEm?.toMillis()) / 60000
+        const title =
+          minutes >= 30
+            ? 'Espera acima de 30 minutos'
+            : minutes >= 5 && o.status === 'PENDENTE'
+              ? 'Saída não confirmada'
+              : ''
+        if (title && !warned.has(o.id + title)) {
+          warned.add(o.id + title)
+          void localAlert(false, title).catch(() => Alert.alert(title, o.clienteNome))
+        }
+      }
+    }
+    check()
+    const timer = setInterval(check, 30000)
+    return () => clearInterval(timer)
+  }, [orders.rows])
   useEffect(
     () => () => {
       reset()
@@ -17,7 +43,12 @@ export default function Layout() {
     if (orders.cached || routes.cached) return
     const pending = routes.rows.filter((r) =>
       orders.rows.some(
-        (o) => r.id === o.id && !o.processada && r.status !== o.status && r.status !== 'CANCELADA',
+        (o) =>
+          r.id === o.id &&
+          !o.dinheiroRecebidoEm &&
+          o.status !== 'CANCELADA' &&
+          (r.status !== o.status || r.revisao !== o.revisao) &&
+          r.status !== 'CANCELADA',
       ),
     )
     let live = true

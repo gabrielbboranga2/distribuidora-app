@@ -1,20 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useAccess } from '@/features/auth/useAccess'
 import { Stack } from 'expo-router'
-import { onSnapshot } from '@react-native-firebase/firestore'
+
 import {
   useFonts,
   Barlow_500Medium,
   Barlow_700Bold,
   Barlow_900Black,
 } from '@expo-google-fonts/barlow'
-import { ActivityIndicator, Alert } from 'react-native'
-import { auth, email, ref } from '@/lib/firebase'
+import { Brand } from '@/components/Marca'
+import { ActivityIndicator, View } from 'react-native'
+
 import { logout } from '@/services/authService'
-import { syncUser } from '@/services/usuarioService'
-import { exit, useSession } from '@/stores/sessaoStore'
-import type { Permit } from '@/types'
+
+import { useSession } from '@/stores/sessaoStore'
+
 import { labels } from '@/lib/formatacao'
-import { Page, Line, Button, message } from '@/components/BotaoGrande'
+import { Page, Line, Button } from '@/components/BotaoGrande'
 export function ErrorBoundary({ retry }: { retry: () => Promise<void> }) {
   return (
     <Page title="Não foi possível abrir esta tela">
@@ -23,56 +24,32 @@ export function ErrorBoundary({ retry }: { retry: () => Promise<void> }) {
   )
 }
 export default function Root() {
-  const [fonts, err] = useFonts({ Barlow_500Medium, Barlow_700Bold, Barlow_900Black }),
-    [boot, start] = useState(false)
-  const { waiting, permit, ready, revision } = useSession()
-  useEffect(() => {
-    logout()
-      .catch(() => Alert.alert('Entre novamente para continuar'))
-      .finally(() => start(true))
-  }, [])
-  useEffect(() => {
-    if (!waiting || !auth.currentUser?.emailVerified) return
-    let timer: ReturnType<typeof setTimeout>,
-      live = true
-    const off = onSnapshot(
-      ref('emailsPermitidos', email()),
-      { includeMetadataChanges: true },
-      (snap) => {
-        if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return
-        const p = snap.data() as Permit | undefined
-        if (!live) return
-        if (
-          !p?.ativo ||
-          !['ADMINISTRACAO', 'ENTREGADOR'].includes(p.perfil) ||
-          p.email !== email()
-        ) {
-          clearTimeout(timer)
-          useSession.setState({ permit: undefined, ready: false })
-          return
-        }
-        if (useSession.getState().permit?.perfil === p.perfil) return
-        clearTimeout(timer)
-        useSession.setState({ permit: p, ready: false })
-        syncUser(p).catch((e) => {
-          if (live) Alert.alert('Cadastro', message(e))
-        })
-        timer = setTimeout(() => {
-          if (live) useSession.setState({ ready: true })
-        }, 2000)
-      },
-      () => {
-        exit()
-        Alert.alert('Não foi possível verificar a autorização. Entre novamente.')
-      },
+  const [fonts, err] = useFonts({ Barlow_500Medium, Barlow_700Bold, Barlow_900Black })
+  const { waiting, permit, ready } = useSession()
+  const { state, recheck } = useAccess()
+  if (state === 'boot' || (!fonts && !err))
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 24 }}>
+        <Brand large />
+        <ActivityIndicator size="large" />
+      </View>
     )
-    return () => {
-      live = false
-      off()
-      clearTimeout(timer)
-    }
-  }, [waiting, revision])
-  if (!boot || (!fonts && !err)) return <ActivityIndicator size="large" />
+  if (state === 'checking' || state === 'retry')
+    return (
+      <Page home title="">
+        <Brand large />
+        <Line>Verificando acesso…</Line>
+        {state === 'retry' ? (
+          <>
+            <Line>Não foi possível confirmar seu perfil. Confira a conexão e tente novamente.</Line>
+            <Button title="Tentar novamente" onPress={recheck} />
+            <Button title="Sair" kind="light" onPress={logout} />
+          </>
+        ) : (
+          <ActivityIndicator size="large" />
+        )}
+      </Page>
+    )
   if (permit && !ready)
     return (
       <Page home title="Acesso confirmado">

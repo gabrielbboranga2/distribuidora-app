@@ -3,6 +3,8 @@ import { Pressable, View, Image } from 'react-native'
 import { Page, Line, Button, Row, c } from '@/components/BotaoGrande'
 import { Header } from '@/components/Marca'
 import { useRows } from '@/lib/firebase'
+import { Chat } from '@/features/entregas/Chat'
+import { parts } from '@/lib/calculos'
 import { reset } from '@/features/entregas/cart'
 import { money, day } from '@/lib/formatacao'
 import {
@@ -26,6 +28,7 @@ const tools = [
   ['usuarios', 'Usuários', UserCog],
 ] as const
 export default function Home() {
+  const drivers = useRows('emailsPermitidos')
   const orders = useRows('entregas')
   const pending = orders.rows.filter((o) => o.status === 'ENTREGUE_AGUARDANDO_DINHEIRO')
   const waiting = orders.rows.filter((o) => o.status === 'PENDENTE').length,
@@ -69,7 +72,7 @@ export default function Home() {
               ? '…'
               : orders.error
                 ? 'Indisponível'
-                : money(pending.reduce((sum, o) => sum + o.totalCentavos, 0))}
+                : money(pending.reduce((sum, o) => sum + (parts(o).DINHEIRO || 0), 0))}
           </Line>
           <Line size={16} color="#DAEBFF">
             {pending.length} para conferir{orders.cached ? ' • dados locais' : ''}
@@ -81,6 +84,14 @@ export default function Home() {
           icon={Plus}
           onPress={() => {
             reset()
+            router.push('/(admin)/nova-entrega/produtos')
+          }}
+        />
+        <Button
+          title="Venda no balcão"
+          kind="light"
+          onPress={() => {
+            reset(true)
             router.push('/(admin)/nova-entrega/produtos')
           }}
         />
@@ -135,6 +146,11 @@ export default function Home() {
           </Pressable>
         ))}
       </View>
+      {drivers.rows
+        .filter((d) => d.ativo && d.perfil === 'ENTREGADOR')
+        .map((d) => (
+          <Chat admin driver={d.email} key={d.id} />
+        ))}
     </Page>
   )
 }

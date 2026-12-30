@@ -1,24 +1,60 @@
 import { Linking } from 'react-native'
-import { Navigation } from 'lucide-react-native'
-import { Button } from './BotaoGrande'
-export function Directions({ address }: { address: string }) {
-  async function open() {
-    const destination = encodeURIComponent(address.trim())
-    try {
-      await Linking.openURL('google.navigation:q=' + destination + '&mode=d')
-    } catch {
-      try {
-        await Linking.openURL(
-          'https://www.google.com/maps/dir/?api=1&destination=' +
-            destination +
-            '&travelmode=driving&dir_action=navigate',
-        )
-      } catch {
-        throw new Error(
-          'Não foi possível abrir o mapa. Confira o endereço e o navegador do celular.',
-        )
-      }
-    }
-  }
-  return <Button title="VAMOS" icon={Navigation} onPress={open} disabled={!address.trim()} />
+import { Button, Row } from './BotaoGrande'
+export function whatsapp(phone = '', message = '') {
+  const digits = phone.replace(/\D/g, '')
+  return Linking.openURL(
+    'https://wa.me/' +
+      (digits.length === 10 || digits.length === 11 ? '55' : '') +
+      digits +
+      '?text=' +
+      encodeURIComponent(message),
+  )
+}
+export function Contact({ phone }: { phone: string }) {
+  return (
+    <Row>
+      <Button
+        title="Ligar"
+        onPress={() => Linking.openURL('tel:' + phone.replace(/[^+0-9]/g, ''))}
+      />
+      <Button kind="light" title="WhatsApp" onPress={() => whatsapp(phone)} />
+    </Row>
+  )
+}
+export function Directions({
+  address,
+  lat,
+  lng,
+}: {
+  address: string
+  lat?: number | null
+  lng?: number | null
+}) {
+  const point = lat != null && lng != null ? lat + ',' + lng : ''
+  return (
+    <>
+      {point || address ? (
+        <Button
+          title="Traçar rota"
+          onPress={() =>
+            Linking.openURL(
+              'https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination=' +
+                encodeURIComponent(point || address),
+            )
+          }
+        />
+      ) : null}
+      {!!point && (
+        <Button
+          kind="light"
+          title="Ver a frente da casa"
+          onPress={() =>
+            Linking.openURL(
+              'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + point,
+            )
+          }
+        />
+      )}
+    </>
+  )
 }

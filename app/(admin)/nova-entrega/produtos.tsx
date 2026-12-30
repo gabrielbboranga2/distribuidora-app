@@ -1,182 +1,153 @@
-import { View, Pressable, ScrollView, useWindowDimensions } from 'react-native'
 import { useState } from 'react'
+import { View, Pressable } from 'react-native'
 import { router } from 'expo-router'
-import { Minus, Plus } from 'lucide-react-native'
-import { Page, Button, Line, Row, c } from '@/components/BotaoGrande'
-import { ProductArt, category } from '@/components/Marca'
+import { Page, Button, Row, Line, Card, c } from '@/components/BotaoGrande'
+import { ProductArt } from '@/components/Marca'
 import { useRows } from '@/lib/firebase'
 import { useCart, replace } from '@/features/entregas/cart'
 import { money } from '@/lib/formatacao'
-import { itemsFor, total } from '@/lib/calculos'
+import { pile, buildItems, total } from '@/lib/calculos'
+const groups: Record<string, string> = {
+  'base-1': 'Água 20L',
+  'base-3': 'Água 10L',
+  'base-6': 'Pacote 1,5L',
+  'base-7': 'Pacote 1,5L',
+  'base-8': 'Pacote 500ml',
+  'base-9': 'Pacote 500ml',
+  'base-10': 'Pacote 500ml',
+  'base-13': 'Carvão',
+  'base-14': 'Carvão',
+}
 export default function Products() {
   const list = useRows('produtos'),
-    { cart } = useCart(),
-    [group, choose] = useState('Todos')
+    { cart, counter, edit } = useCart(),
+    [focus, set] = useState('')
   const rows = list.rows.filter((p) => p.ativo).sort((a, b) => a.ordemExibicao - b.ordemExibicao)
-  const items = itemsFor(rows, cart),
-    sum = total(items),
-    units = items.reduce((s, i) => s + i.quantidade, 0)
-  const { width, fontScale } = useWindowDimensions()
+  const options = rows
+    .filter((p) => !['base-4', 'base-5'].includes(p.id))
+    .flatMap((p) => {
+      const id = p.grupo || pile(p.id),
+        group = groups[id] || p.nome
+      const full = rows.find(
+        (x) => x.id === (id === 'base-1' ? 'base-4' : id === 'base-3' ? 'base-5' : ''),
+      )
+      const option = {
+        group,
+        key: p.id,
+        name: p.nome,
+        price: p.precoCentavos,
+        count: p.temVasilhame ? p.estoqueCheios : p.estoqueQuantidade,
+      }
+      return full
+        ? [
+            { ...option, name: 'Troca • ' + p.nome },
+            {
+              ...option,
+              key: full.id + ':' + p.id,
+              name: 'Completo • ' + p.nome,
+              price: full.precoCentavos,
+            },
+          ]
+        : [option]
+    })
+  let sum = 0,
+    error = ''
+  try {
+    sum = total(buildItems(rows, cart))
+  } catch {
+    error = 'Revise o pedido. Um produto está indisponível.'
+  }
+  const change = (key: string, n: number) => replace({ ...cart, [key]: Math.max(0, n) })
   return (
     <Page
-      title="1 de 3 • Produtos"
+      title={counter ? 'Venda no balcão' : edit ? 'Editar pedido' : 'Nova entrega'}
       sources={[list]}
       footer={
-        <View
-          style={{
-            gap: 8,
-            padding: 16,
-            backgroundColor: 'white',
-            borderTopWidth: 1,
-            borderColor: '#D9E4F2',
-          }}
-        >
-          <Row>
-            <Line>
-              {units} {units === 1 ? 'unidade' : 'unidades'}
-            </Line>
-            <Line size={24} bold>
-              {money(sum)}
-            </Line>
-          </Row>
+        <View style={{ padding: 16, backgroundColor: 'white' }}>
           <Button
-            title="Enviar para entregador"
             disabled={!sum}
-            onPress={() => router.push('/(admin)/nova-entrega/cliente')}
+            title={money(sum) + '  •  Continuar'}
+            onPress={() =>
+              router.push(
+                edit ? '/(admin)/nova-entrega/pagamento' : '/(admin)/nova-entrega/cliente',
+              )
+            }
           />
         </View>
       }
     >
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8 }}
-      >
-        {['Todos', ...new Set(rows.map((p) => category(p.nome)))].map((g) => (
-          <Pressable
-            key={g}
-            accessibilityRole="button"
-            accessibilityState={{ selected: group === g }}
-            onPress={() => choose(g)}
-            style={{
-              borderRadius: 24,
-              paddingHorizontal: 18,
-              paddingVertical: 12,
-              backgroundColor: group === g ? c.text : 'white',
-            }}
-          >
-            <Line bold size={16} color={group === g ? 'white' : c.text}>
-              {g}
-            </Line>
-          </Pressable>
-        ))}
-      </ScrollView>
-      {!rows.length && <Line>Cadastre produtos ativos no balcão.</Line>}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {rows
-          .filter((p) => group === 'Todos' || category(p.nome) === group)
-          .map((p) => {
-            const n = cart[p.id] || 0,
-              stock = p.temVasilhame ? p.estoqueCheios : p.estoqueQuantidade
-            const max = p.controlaEstoque ? Math.min(stock, 9999) : 9999
-            const adjust = (v: number) => replace({ ...cart, [p.id]: v })
+      {!!error && <Button title={error + ' Limpar'} onPress={() => replace({})} />}
+      {!options.length && <Line>Cadastre produtos ativos.</Line>}
+      {!!focus && <Button kind="light" title="Voltar aos produtos" onPress={() => set('')} />}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {!focus &&
+          [...new Set(options.map((o) => o.group))].map((g) => {
+            const all = options.filter((o) => o.group === g),
+              n = all.reduce((s, o) => s + (cart[o.key] || 0), 0)
             return (
-              <View
-                key={p.id}
-                style={{
-                  width: width < 350 || fontScale > 1.25 ? '100%' : width >= 600 ? '31%' : '48%',
-                  padding: 10,
-                  borderRadius: 20,
-                  backgroundColor: 'white',
-                  borderWidth: 1.5,
-                  borderColor: n ? c.primary : '#DEE8F4',
-                  gap: 6,
-                }}
+              <Pressable
+                accessibilityRole="button"
+                key={g}
+                style={({ pressed }) => ({
+                  width: '48%',
+                  padding: 12,
+                  borderRadius: 16,
+                  backgroundColor: pressed ? '#CCE7FF' : 'white',
+                  borderWidth: 2,
+                  borderColor: n ? c.primary : 'white',
+                })}
+                onPress={() => (all.length === 1 ? change(all[0].key, n + 1) : set(g))}
               >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    'Adicionar ' +
-                    p.nome +
-                    ', ' +
-                    money(p.precoCentavos) +
-                    ', ' +
-                    stock +
-                    ' disponíveis'
-                  }
-                  disabled={n >= max}
-                  onPress={() => adjust(n + 1)}
-                  style={({ pressed }) => ({ flexGrow: 1, gap: 4, opacity: pressed ? 0.7 : 1 })}
-                >
-                  <View
-                    style={{
-                      backgroundColor: category(p.nome) === 'Gás' ? '#FFF2E0' : '#EDF6FF',
-                      borderRadius: 14,
-                      alignItems: 'center',
-                      padding: 4,
-                    }}
-                  >
-                    <ProductArt name={p.nome} size={92} />
-                  </View>
-                  <Line bold size={17}>
-                    {p.nome}
-                  </Line>
-                  <Line bold size={21} color={c.primary}>
-                    {money(p.precoCentavos)}
-                  </Line>
-                  <Line size={15} color={stock ? c.disabled : c.error}>
-                    {stock ? 'Disponível • ' + stock : 'Sem estoque'}
-                  </Line>
-                </Pressable>
-                {n > 0 ? (
-                  <Row>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={'Retirar ' + p.nome}
-                      style={{ padding: 12 }}
-                      onPress={() => adjust(n - 1)}
-                    >
-                      <Minus color={c.primary} />
-                    </Pressable>
-                    <Line bold>{n}</Line>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={'Adicionar mais ' + p.nome}
-                      style={{ padding: 12 }}
-                      disabled={n >= max}
-                      onPress={() => adjust(n + 1)}
-                    >
-                      <Plus color={n >= max ? c.disabled : c.primary} />
-                    </Pressable>
-                  </Row>
-                ) : (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() =>
-                      max
-                        ? adjust(1)
-                        : router.push({
-                            pathname: '/(admin)/entrada-estoque',
-                            params: { produto: p.id },
-                          })
-                    }
-                    style={{
-                      minHeight: 48,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: max ? c.primary : '#EDF3FA',
-                      borderRadius: 12,
-                    }}
-                  >
-                    <Line size={16} bold color={max ? 'white' : c.primary}>
-                      {max ? '+ Adicionar' : 'Dar entrada'}
-                    </Line>
-                  </Pressable>
-                )}
-              </View>
+                <ProductArt name={g} size={80} />
+                <Line bold>
+                  {g}
+                  {n ? ' × ' + n : ''}
+                </Line>
+                <Line color={c.primary}>
+                  {all.length > 1 ? 'Desde ' : ''}
+                  {money(Math.min(...all.map((o) => o.price)))}
+                </Line>
+              </Pressable>
             )
           })}
       </View>
+      {options
+        .filter((o) => (focus ? focus === o.group : cart[o.key]))
+        .map((o) => {
+          const n = cart[o.key] || 0
+          return (
+            <Card key={o.key}>
+              <Line bold>
+                {o.name} • {money(o.price)}
+              </Line>
+              <Line>{o.count} em estoque</Line>
+              <Row>
+                <Button kind="light" title="−" onPress={() => change(o.key, n - 1)} />
+                <Line size={26} bold>
+                  {n}
+                </Line>
+                <Button title="+" onPress={() => change(o.key, n + 1)} />
+              </Row>
+              <Row>
+                {[1, 2, 3, 5, 10].map((v) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    key={v}
+                    style={{
+                      padding: 12,
+                      minWidth: 44,
+                      backgroundColor: '#E3F1FF',
+                      borderRadius: 12,
+                    }}
+                    onPress={() => change(o.key, v)}
+                  >
+                    <Line bold>{v}</Line>
+                  </Pressable>
+                ))}
+              </Row>
+            </Card>
+          )
+        })}
     </Page>
   )
 }

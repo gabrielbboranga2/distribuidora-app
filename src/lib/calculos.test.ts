@@ -1,4 +1,15 @@
-import { balance, unit, change, cash, itemsFor, total } from './calculos'
+import {
+  balance,
+  unit,
+  change,
+  cash,
+  itemsFor,
+  total,
+  buildItems,
+  inventory,
+  adjust,
+  vouchers,
+} from './calculos'
 import type { Order, Credit, Row } from '@/types'
 const water = {
   id: 'vita',
@@ -48,4 +59,37 @@ test('caixa separa pagamentos e estornos', () => {
     pending: 1500,
     received: 500,
   })
+})
+
+const catalog = [
+  { ...water, id: 'base-1', ativo: true },
+  { ...water, id: 'base-2', ativo: true, precoCentavos: 1400 },
+  { ...water, id: 'base-4', ativo: true, precoCentavos: 3800, temVasilhame: false },
+]
+test('Águas de marcas distintas usam uma pilha e preços individuais', () => {
+  const items = buildItems(catalog, { 'base-1': 1, 'base-2': 1 }, { 'base-1': 1600 })
+  expect(total(items)).toBe(3000)
+  expect(inventory(items)).toEqual({
+    full: { 'base-1': 1, 'base-2': 1 },
+    empty: {},
+    returns: { 'base-1': 2 },
+  })
+})
+test('Completo consome cheio e vazio sem exigir devolução', () =>
+  expect(inventory(buildItems(catalog, { 'base-4:base-2': 1 }))).toEqual({
+    full: { 'base-2': 1 },
+    empty: { 'base-1': 1 },
+    returns: {},
+  }))
+test('Vale com Pix só lança a diferença após confirmação', () => {
+  const items = buildItems(catalog, { 'base-1': 1, 'base-2': 1 }),
+    wallet = { 'base-1': 10 }
+  expect(adjust(wallet, vouchers(items, 1500, wallet), -1)).toEqual({ 'base-1': 9 })
+  const o = {
+    totalCentavos: 2900,
+    pagamentos: { VALE: 1500, PIX: 1400 },
+    status: 'PENDENTE',
+  } as Order
+  expect(cash([o], []).sold).toBe(0)
+  expect(cash([{ ...o, status: 'FINALIZADA' }], []).sold).toBe(1400)
 })

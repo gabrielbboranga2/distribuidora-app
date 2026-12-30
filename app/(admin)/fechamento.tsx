@@ -1,3 +1,4 @@
+import { pile, pileNames } from '@/lib/calculos'
 import { useState } from 'react'
 import { Page, Card, Button, Line } from '@/components/BotaoGrande'
 import { Amount } from '@/components/CampoDinheiro'
@@ -16,9 +17,14 @@ export default function Closing() {
   const pending = routes.rows.some(
     (r) => r.entregueEm && orders.rows.some((o) => o.id === r.id && !o.processada),
   )
-  const products = list.rows.filter((p) => p.controlaEstoque)
+  const products = list.rows.filter(
+    (p) => p.controlaEstoque && !['base-4', 'base-5'].includes(p.id),
+  )
   const complete =
-    products.length > 0 && products.every((p) => p.id in full && (!p.temVasilhame || p.id in empty))
+    products.length > 0 &&
+    products.every(
+      (p) => p.id in full && (!p.temVasilhame || (p.grupo || pile(p.id)) !== p.id || p.id in empty),
+    )
   const values = products.map((p) => {
     const expected = p.temVasilhame ? p.estoqueCheios : p.estoqueQuantidade
     return {
@@ -55,17 +61,24 @@ export default function Closing() {
                 onChange={(n) => set({ ...full, [v.produtoId]: n })}
               />
               {v.produtoId in full && <Difference label="Saldo" value={v.diferencaCheios} />}
-              {products[i].temVasilhame && (
-                <>
-                  <Amount
-                    quantity
-                    label={'Vazios • esperado ' + v.vaziosEsperados}
-                    value={empty[v.produtoId]}
-                    onChange={(n) => count({ ...empty, [v.produtoId]: n })}
-                  />
-                  {v.produtoId in empty && <Difference label="Vazios" value={v.diferencaVazios} />}
-                </>
-              )}
+              {products[i].temVasilhame &&
+                (products[i].grupo || pile(v.produtoId)) === v.produtoId && (
+                  <>
+                    <Amount
+                      quantity
+                      label={
+                        (pileNames[v.produtoId] || 'Vazios') +
+                        ' • vazios esperados ' +
+                        v.vaziosEsperados
+                      }
+                      value={empty[v.produtoId]}
+                      onChange={(n) => count({ ...empty, [v.produtoId]: n })}
+                    />
+                    {v.produtoId in empty && (
+                      <Difference label="Vazios" value={v.diferencaVazios} />
+                    )}
+                  </>
+                )}
             </Card>
           ))}
           <Button

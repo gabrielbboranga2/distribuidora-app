@@ -5,6 +5,7 @@ export type Method = (typeof methods)[number]
 export type Counts = Record<string, number>
 type Audit = { criadoPor: string; criadoEm: Timestamp }
 export type Permit = Audit & {
+  telefone?: string
   email: string
   nome: string
   ativo: boolean
@@ -24,22 +25,40 @@ export type Product = Audit & {
   estoqueQuantidade: number
   ativo: boolean
   ordemExibicao: number
+  grupo?: string
+  avariados?: number
+  minimo?: number
+  minimoVazio?: number
+  codigo?: string
   saldoInicial?: { unidades: number; vazios: number } & Audit
 }
-export type Client = Audit & {
-  nome: string
-  nomeBusca: string
-  endereco: string
-  telefone: string
-  observacao: string
-  precosEspeciais: Counts
-  avisoEspecial: string
-  totalDevendoCentavos: number
-  vasilhamesDevendo: Counts
-  ultimoPedidoEm: Timestamp | null
-  quantidadePedidos: number
-}
+export type Client = Audit &
+  Address & {
+    apelido?: string
+    favorito?: boolean
+    ativo?: boolean
+    unido?: string
+    historico?: string[]
+    limite?: number
+    vales?: Counts
+    reservas?: Counts
+    nome: string
+    nomeBusca: string
+    endereco: string
+    telefone: string
+    observacao: string
+    precosEspeciais: Counts
+    avisoEspecial: string
+    totalDevendoCentavos: number
+    vasilhamesDevendo: Counts
+    ultimoPedidoEm: Timestamp | null
+    quantidadePedidos: number
+  }
 export type Item = {
+  estoqueId?: string
+  pilha?: string
+  completo?: boolean
+  opcao?: string
   produtoId: string
   nome: string
   quantidade: number
@@ -47,30 +66,56 @@ export type Item = {
   subtotalCentavos: number
   temVasilhame: boolean
 }
-export type RouteOrder = Audit & {
-  clienteId: string
-  clienteNome: string
-  clienteEndereco: string
-  itens: Item[]
-  totalCentavos: number
-  formaPagamento: Method
-  trocoParaCentavos: number
-  trocoCentavos: number
-  status: 'PENDENTE' | 'A_CAMINHO' | 'ENTREGUE_AGUARDANDO_DINHEIRO' | 'FINALIZADA' | 'CANCELADA'
-  entregadorEmail: string
-  entregueEm: Timestamp | null
-  pegouVazio: boolean
-  quantidadeVaziosPegos: number
-  retornos: Counts
-  limites: Counts
-}
+export type RouteOrder = Audit &
+  Address & {
+    versao?: number
+    telefone?: string
+    pagamentos?: Parts
+    urgente?: boolean
+    ocorrencia?: string
+    acaoEm?: Timestamp
+    anterior?: RouteOrder['status']
+    revisao?: number
+    cartao?: string
+    canal?: 'BALCAO' | 'ENTREGA'
+    pix?: string
+    clienteId: string
+    clienteNome: string
+    clienteEndereco: string
+    itens: Item[]
+    totalCentavos: number
+    formaPagamento: Method
+    trocoParaCentavos: number
+    trocoCentavos: number
+    status:
+      | 'PENDENTE'
+      | 'A_CAMINHO'
+      | 'ENTREGUE_AGUARDANDO_DINHEIRO'
+      | 'FINALIZADA'
+      | 'CANCELADA'
+      | 'OCORRENCIA'
+    entregadorEmail: string
+    entregueEm: Timestamp | null
+    pegouVazio: boolean
+    quantidadeVaziosPegos: number
+    retornos: Counts
+    limites: Counts
+  }
 export type Order = RouteOrder & {
+  usos?: Counts
+  taxa?: number
+  desconto?: number
+  oferta?: string
+  motivo?: string
   dinheiroRecebidoEm: Timestamp | null
   dinheiroRecebidoPor: string | null
   motivoCancelamento?: string
   processada: boolean
 }
 export type Entry = Audit & {
+  validade?: string
+  vencimento?: string
+  boleto?: boolean
   produtoId: string
   nomeProduto: string
   cheiosEntraram: number
@@ -102,7 +147,49 @@ export type Count = {
   diferencaVazios: number
 }
 export type Closing = Audit & { data: string; contagens: Count[] }
+export type Address = {
+  rua?: string
+  numero?: string
+  bairro?: string
+  referencia?: string
+  lat?: number | null
+  lng?: number | null
+}
+export type Parts = Partial<Record<Method | 'VALE', number>>
+export type EventRow = Audit & {
+  tipo: string
+  descricao: string
+  valor?: number
+  quantidade?: number
+  produtoId?: string
+  clienteId?: string
+  entregaId?: string
+  forma?: Method
+  foto?: string
+  dados?: Counts
+  data?: string
+  inativo?: boolean
+}
 export type Tables = {
+  eventos: EventRow
+  ajustes: Audit & {
+    chave: string
+    nome: string
+    cidade: string
+    limite?: number
+    comissao?: number
+  }
+  contatos: Audit & {
+    email: string
+    telefone: string
+    nome: string
+    perfil: Role
+    pushToken?: string
+    ativo: boolean
+  }
+  mensagens: Audit & { texto: string; entregadorEmail: string; entregaId: string; lida: boolean }
+  ocorrencias: Audit & { entregadorEmail: string; entregaId: string; texto: string; foto?: string }
+
   emailsPermitidos: Permit
   usuarios: User
   produtos: Product

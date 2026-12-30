@@ -2,7 +2,13 @@ import { serverTimestamp } from '@react-native-firebase/firestore'
 import { z } from 'zod'
 import { auth, ensure, ref, stamp, transact } from '@/lib/firebase'
 import type { Permit, Role } from '@/types'
-export function savePermit(address: string, name: string, perfil: Role, ativo: boolean) {
+export function savePermit(
+  address: string,
+  name: string,
+  perfil: Role,
+  ativo: boolean,
+  telefone = '',
+) {
   const email = address.trim().toLowerCase()
   ensure(
     z.string().email().safeParse(email).success && !email.includes('/') && name.trim(),
@@ -13,8 +19,23 @@ export function savePermit(address: string, name: string, perfil: Role, ativo: b
     'Outro administrador deve alterar seu acesso.',
   )
   return transact(async (tx) => {
+    const contact = ref('contatos', email),
+      prior = (await tx.get(contact)).data()
     const r = ref('emailsPermitidos', email),
       exists = (await tx.get(r)).exists()
+    tx.set(
+      contact,
+      {
+        ...(prior ? {} : stamp()),
+        email,
+        telefone,
+        nome: name.trim(),
+        perfil,
+        ativo,
+        ...(!ativo || prior?.perfil !== perfil ? { pushToken: '' } : {}),
+      },
+      { merge: true },
+    )
     tx.set(
       r,
       {
@@ -23,6 +44,7 @@ export function savePermit(address: string, name: string, perfil: Role, ativo: b
         nome: name.trim(),
         perfil,
         ativo,
+        telefone,
         atualizadoEm: serverTimestamp(),
       },
       { merge: true },
@@ -34,6 +56,17 @@ export function syncUser(p: Permit) {
   return transact(async (tx) => {
     const r = ref('usuarios', uid),
       old = (await tx.get(r)).data()
+    const contact = ref('contatos', p.email)
+    if (!(await tx.get(contact)).exists())
+      tx.set(contact, {
+        ...stamp(),
+        email: p.email,
+        nome: p.nome,
+        telefone: p.telefone || '',
+        perfil: p.perfil,
+        ativo: true,
+        pushToken: old?.pushToken || '',
+      })
     tx.set(
       r,
       {

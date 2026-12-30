@@ -33,13 +33,22 @@ export function price(
   precoPrazoCentavos: number,
   temVasilhame: boolean,
   id?: string,
+  grupo = '',
 ) {
   ensure(nome.trim() && precoCentavos > 0, 'Informe o produto e o preço.')
   return transact(async (tx) => {
     const r = ref('produtos', id),
       data = { nome: nome.trim(), precoCentavos, precoPrazoCentavos }
+    tx.set(ref('eventos'), {
+      ...stamp(),
+      tipo: 'PREÇO',
+      produtoId: r.id,
+      descricao: nome,
+      valor: precoCentavos,
+      prazo: precoPrazoCentavos,
+    })
     if (id) tx.update(r, data)
-    else tx.set(r, { ...initial(), ...data, temVasilhame, ordemExibicao: Date.now() })
+    else tx.set(r, { ...initial(), ...data, grupo, temVasilhame, ordemExibicao: Date.now() })
   })
 }
 export function toggle(id: string, ativo: boolean) {
